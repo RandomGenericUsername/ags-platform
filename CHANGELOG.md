@@ -9,6 +9,63 @@ and `v0.2.0`); consumers pin the tag, not the manifest field.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-29
+
+Surface-aware icon chain for the `schema_major 2` icon corpus. Slice 5 of the
+`dotfiles-v3` OpenSpec change `add-icon-workbench` (design §3/§8, tasks §5).
+Ticket: [`REQ-149`](./tickets/REQ-149-icon-surface-chain/ticket.md).
+
+### Added
+
+- **`IconRef.surface`**, one of `wallpaper` · `dark-glass` · `solid`
+  (`ICON_SURFACES`). The one chain is now
+  `(group, surface, state key) -> bar_mappings.states -> variant -> artifact`;
+  `iconByStateKey(group, surface, key)` and
+  `iconByVariant(group, surface, fn)` declare where the icon sits.
+- **`explainIconSource`** — the chain's full outcome (`ok`, `source`, `key`, and
+  on a blank a `reason`: `no-state-key` · `group-unknown` · `variant-unknown` ·
+  `wrong-surface` · `no-artifact`). `resolveIconSource` stays as the source-only
+  shim.
+- **`ports/icon-manifest.ts`** — the gate (`ICON_MANIFEST_SCHEMA_VERSION`,
+  `IconManifestError`, `readIconManifest`, `readIconGroup`) and the group view
+  the chain validates against (`surface`/`serves`/`variants`, including a
+  variant-level `surface` override for self-painted art).
+- Surface chain tests (`tests/icon-source.test.ts`) and gate tests
+  (`tests/icon-manifest.test.ts`) with `schemaVersion: 2` fixtures; the shipped
+  `icons.json` is asserted to be the `schema_major 2` projection.
+
+### Changed
+
+- **Artifact naming**: a multi-surface group (`serves` > 1) resolves
+  `<output stem>@<surface>.svg`; a single-surface group keeps today's unprefixed
+  name, so external consumers (wlogout's CSS) never move. A stem that already
+  carries the surface suffix is not suffixed twice.
+- **`icons.json`** regenerated from the pinned `dotfiles-assets v1.0.0` corpus:
+  `schemaVersion: 2`, per-group `surface`/`serves`, 130 rows (the 12 `system-*`
+  duplicates retire - the surface dimension replaces them), `OPACITY_*` params
+  carried on the rows.
+- `IconProvider` now carries `group(group)` (declared surfaces/variants) and
+  `resolve(group, surface, variant)`; the registry validates the surface before
+  it reads a path, so an old-style "resolve the default surface" provider cannot
+  leak the wrong ink.
+
+### Fixed
+
+- A wrong-surface request (a panel asking for the wallpaper ink by key) blanks
+  with reason `wrong-surface` and `resolveIcon` warns; it no longer silently
+  paints the only artifact the group has.
+- A `schemaVersion: 1` (or version-less) manifest throws
+  `IconManifestError` at import, naming the version and the required
+  `schema_major 2`, instead of being read as a group map.
+
+### Downstream
+
+- The manifest producer (`dotfiles-runtime`, slice 6) must carry `surface` and
+  `serves` per group; `dotfiles-v3/scripts/sync-icons-manifest.py` currently
+  copies only `variants`/`color_mappings`/`bar_mappings` and would drop them.
+- Consumers (`ags-bar`, slice 7) migrate their call sites from `system-*`
+  variant names to surface refs.
+
 ## [1.2.0] - 2026-11-12
 
 Icon registry manifest for the sound-panel round two. Regenerated from the

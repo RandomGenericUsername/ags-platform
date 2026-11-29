@@ -11,6 +11,35 @@ The seams every AGS app builds on. Design of record:
 `IconProvider` · `EventSource`/`EventHub` · `LayoutProvider` · `Surface{Spec,Registry}` +
 `PopupHost` · `Notifier` · `Preferences` · `BarContext`.
 
+## Icons (surface-aware)
+
+A widget's icon is `(group, surface, state key)`. The group is the glyph, the
+surface is WHERE it sits (`wallpaper` · `dark-glass` · `solid`), and the state
+key resolves through the group's `bar_mappings.states` table:
+
+```ts
+const volumeIcon = iconByStateKey<VolumeState>("volume", "wallpaper", s => s.key)
+```
+
+Ink selection is a render-time concern: the runtime bakes the surface's ink into
+the artifact. The ref only declares WHERE the icon sits, and the chain derives
+the artifact name mechanically:
+
+| Group | Artifact |
+| --- | --- |
+| multi-surface (`serves` > 1) | `<output stem>@<surface>.svg` |
+| single-surface | `<output stem>.svg` (unchanged; wlogout's CSS never moves) |
+
+The registry reads `icons.json`, the `schema_major 2` projection of the
+`dotfiles-assets` icon corpus, and gates it: `ICON_MANIFEST_SCHEMA_VERSION` is
+`2`, and a `schemaVersion: 1` (or version-less) manifest throws
+`IconManifestError` at import instead of being half-read. A wrong-surface
+request (`wallpaper` asked of a group that serves only `dark-glass`) resolves to
+a blank with reason `wrong-surface` and `resolveIcon` warns; it never paints
+another surface's artifact and never uses the ref fallback. `explainIconSource`
+returns the full outcome (`ok`, `source`, `reason`, `key`) when a caller needs to
+know WHY nothing was drawn.
+
 ## Consumers
 
 `ags-apps` (bar + the sibling apps), plus any AGS app that wants shared icons/events/preferences/
@@ -18,7 +47,11 @@ notifications. The platform depends on `contracts`; it never depends on an app.
 
 ## Releases
 
-Current release: **`v1.1.0`** — Generations v3 consumer (contracts `v0.8.0`;
+Current release: **`v1.3.0`** — surface-aware icon chain (`IconRef.surface`,
+`(group, surface, state key)` resolution, `<stem>@<surface>.svg` naming) and the
+`schema_major 2` manifest gate (`v1.2.0` was the sound-panel manifest refresh;
+see [`CHANGELOG.md`](./CHANGELOG.md)). The appearance consumer below is from
+`v1.1.0` — Generations v3 consumer (contracts `v0.8.0`;
 window role from contracts `v0.12.0`) plus the appearance CSS validator patch:
 one immutable `state/generations/<genHash>/`, one watched `state/current` hop,
 one provider at USER priority, and generation-bound
