@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 2,
+  "power-menu": {
+    "surface": "wallpaper",
+    "serves": ["wallpaper", "solid"],
+    "color_mappings": {
+      "COLOR_ACCENT": "primary",
+      "COLOR_FOREGROUND": "on_backdrop"
+    },
+    "variants": [
+      {
+        "name": "power-menu-default",
+        "output": "power-menu-default.svg",
+        "template": "status-bar/power-menu/default/icon.svg"
+      },
+      {
+        "name": "power-menu-modern-with-background",
+        "output": "power-menu-modern-with-background.svg",
+        "surface": "solid",
+        "template": "status-bar/power-menu/modern/with-background.svg",
+        "color_mappings": {
+          "COLOR_FOREGROUND": "on_primary_container"
+        }
+      }
+    ],
+    "bar_mappings": {
+      "icon_size": 24,
+      "states": {
+        "default": "power-menu-default"
+      },
+      "widget": "power-menu"
+    }
+  },
+  "volume": {
+    "surface": "wallpaper",
+    "serves": ["wallpaper", "dark-glass"],
+    "color_mappings": {
+      "COLOR_FOREGROUND": "on_backdrop",
+      "OPACITY_ARC_1": "1"
+    },
+    "variants": [
+      {
+        "name": "muted",
+        "output": "volume-muted.svg",
+        "template": "volume/muted/default/icon.svg"
+      },
+      {
+        "name": "medium",
+        "output": "volume-medium.svg",
+        "template": "volume/default/icon.svg",
+        "color_mappings": {
+          "OPACITY_ARC_1": "0.5"
+        }
+      }
+    ],
+    "bar_mappings": {
+      "icon_size": 24,
+      "states": {
+        "volume-medium": "medium",
+        "volume-muted": "muted"
+      },
+      "widget": "volume"
+    }
+  },
+  "wlogout": {
+    "surface": "wallpaper",
+    "color_mappings": {
+      "COLOR_FOREGROUND": "on_backdrop"
+    },
+    "variants": [
+      {
+        "name": "hibernate",
+        "output": "hibernate.svg",
+        "template": "wlogout/hibernate/default/icon.svg"
+      }
+    ]
+  }
+}

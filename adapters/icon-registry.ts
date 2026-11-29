@@ -1,10 +1,22 @@
 import GLib from "gi://GLib?version=2.0"
 import iconsData from "../icons.json"
+import {
+  iconArtifactName,
+  iconVariantServes,
+  type IconGroup,
+  type IconSurface,
+} from "../ports/icon-source"
+import {
+  readIconGroup,
+  readIconManifest,
+  type IconManifest,
+} from "../ports/icon-manifest"
 
 interface Variant {
   name: string
   template: string
   output: string
+  surface?: IconSurface
 }
 
 interface BarMapping {
@@ -13,32 +25,44 @@ interface BarMapping {
   states: Record<string, string>
 }
 
-interface IconGroup {
+interface IconGroupEntry {
+  surface: IconSurface
+  serves?: IconSurface[]
   color_mappings: Record<string, string>
   variants: Variant[]
   bar_mappings?: BarMapping
 }
 
-/** The group map: `group -> IconGroup`, with the reserved version key removed. */
-type IconManifest = Record<string, IconGroup>
-
 /**
  * The generated manifest is the group map PLUS the artifact's own
  * `schemaVersion` (spine AD-16/AD-21). The version is a RESERVED top-level key,
- * not a group: it is split off here so `getBarMappings`/`resolve`/`hasGroup`
- * read only named groups and can never mistake the version for one. The bar's
- * build-time `import icons.json` is this same artifact (a bundling detail), not
- * a second source.
+ * not a group: it is split off by the gate so `getBarMappings`/`resolve`/
+ * `hasGroup` read only named groups and can never mistake the version for one.
+ * The bar's build-time `import icons.json` is this same artifact (a bundling
+ * detail), not a second source.
+ *
+ * THE VERSION GATE (REQ-149): this consumer implements schema_major 2, where
+ * `surface`/`serves` are declared per group. A schema_major 1 manifest (no
+ * surface declarations) throws `IconManifestError` at import time - loudly, at
+ * startup - instead of resolving pre-surface variant names forever.
  */
-const manifestData = iconsData as Record<string, unknown>
+const manifest: IconManifest = readIconManifest(iconsData)
 
-/** The artifact's schema version, or `null` when absent (unknown degrades). */
-export const manifestSchemaVersion: number | null =
-  typeof manifestData.schemaVersion === "number" ? manifestData.schemaVersion : null
+/** The artifact's schema version (post-gate: always `ICON_MANIFEST_SCHEMA_VERSION`). */
+export const manifestSchemaVersion: number = manifest.schemaVersion
 
-const manifest: IconManifest = Object.fromEntries(
-  Object.entries(manifestData).filter(([name]) => name !== "schemaVersion"),
-) as IconManifest
+/**
+ * EVERY group is validated eagerly: the surface chain must never meet a group
+ * that has no `surface` half-way through a paint. A bad manifest fails at
+ * import with the group named.
+ */
+const groups = new Map<string, IconGroup>()
+for (const [name, raw] of Object.entries(manifest.groups)) {
+  groups.set(name, readIconGroup(raw, name))
+}
+
+/** The raw entries, for the fields the chain does not read (`bar_mappings`). */
+const entries = manifest.groups as Readonly<Record<string, IconGroupEntry>>
 
 const stateDir =
   GLib.getenv("XDG_STATE_HOME") ||
@@ -48,28 +72,48 @@ const RUNTIME_ICONS_DIR = `${stateDir}/dotfiles/current/icons`
 
 class IconRegistry {
   getBarMappings(group: string): BarMapping | null {
-    return manifest[group]?.bar_mappings ?? null
+    return entries[group]?.bar_mappings ?? null
   }
 
-  resolve(group: string, variant: string): string | null {
-    const groupData = manifest[group]
+  /** The group's declared surfaces/variants, or null when it is unknown. */
+  getGroup(group: string): IconGroup | null {
+    return groups.get(group) ?? null
+  }
+
+  /**
+   * The rendered artifact for a variant ON a surface, or null.
+   *
+   * The surface is validated here as well as in the port chain: a group that
+   * does not serve the requested surface returns null and can never be handed
+   * another surface's file (a wrong-surface paint is the failure mode REQ-149
+   * removes).
+   */
+  resolve(
+    group: string,
+    surface: IconSurface,
+    variant: string,
+  ): string | null {
+    const groupData = groups.get(group)
     if (!groupData) return null
 
     const variantEntry = groupData.variants.find((v) => v.name === variant)
     if (!variantEntry) return null
 
-    const runtimePath = `${RUNTIME_ICONS_DIR}/${variantEntry.output}`
+    if (!iconVariantServes(groupData, variantEntry, surface)) return null
+
+    const artifact = iconArtifactName(groupData, variantEntry, surface)
+    const runtimePath = `${RUNTIME_ICONS_DIR}/${artifact}`
     if (GLib.file_test(runtimePath, GLib.FileTest.EXISTS)) return runtimePath
 
     return null
   }
 
   hasGroup(group: string): boolean {
-    return group in manifest
+    return groups.has(group)
   }
 
   hasVariant(group: string, variant: string): boolean {
-    const groupData = manifest[group]
+    const groupData = groups.get(group)
     if (!groupData) return false
     return groupData.variants.some((v) => v.name === variant)
   }

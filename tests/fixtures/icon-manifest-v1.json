@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "volume": {
+    "surface": "wallpaper",
+    "color_mappings": {
+      "COLOR_FOREGROUND": "on_backdrop"
+    },
+    "variants": [
+      {
+        "name": "medium",
+        "output": "volume-medium.svg",
+        "template": "volume/default/icon.svg"
+      },
+      {
+        "name": "system-medium",
+        "output": "volume-system-medium.svg",
+        "surface": "dark-glass",
+        "template": "volume/default/icon.svg",
+        "color_mappings": {
+          "COLOR_FOREGROUND": "on_surface"
+        }
+      }
+    ],
+    "bar_mappings": {
+      "icon_size": 24,
+      "states": {
+        "volume-medium": "medium",
+        "volume-system-medium": "system-medium"
+      },
+      "widget": "volume"
+    }
+  }
+}

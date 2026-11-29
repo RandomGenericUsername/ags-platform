@@ -52,8 +52,36 @@ export type {
   TopicHandler,
 } from "./ports/event-client";
 
-export { iconByStateKey, iconByVariant, resolveIconSource } from "./ports/icon-source";
-export type { IconBarMapping, IconProvider, IconRef, IconSource } from "./ports/icon-source";
+export {
+  ICON_SURFACES,
+  explainIconSource,
+  iconArtifactName,
+  iconByStateKey,
+  iconByVariant,
+  iconGroupSurfaces,
+  iconVariantServes,
+  isIconSurface,
+  resolveIconSource,
+} from "./ports/icon-source";
+export type {
+  IconBarMapping,
+  IconBlankReason,
+  IconGroup,
+  IconProvider,
+  IconRef,
+  IconResolution,
+  IconSource,
+  IconSurface,
+  IconVariant,
+} from "./ports/icon-source";
+
+export {
+  ICON_MANIFEST_SCHEMA_VERSION,
+  IconManifestError,
+  readIconGroup,
+  readIconManifest,
+} from "./ports/icon-manifest";
+export type { IconManifest } from "./ports/icon-manifest";
 
 export { createPreferences } from "./ports/preferences";
 export type { Preferences, PreferencesSource } from "./ports/preferences";

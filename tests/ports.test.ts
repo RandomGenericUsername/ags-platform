@@ -9,15 +9,28 @@ import { fakeRuntime } from "./_fake-runtime.ts"
 test("icon resolution: table -> fallback -> blank", () => {
   const provider = {
     barMappings: () => ({ states: { "wifi-full": "strong" } }),
-    resolve: (_g: string, variant: string) =>
+    group: () => ({
+      surface: "wallpaper" as const,
+      serves: ["wallpaper" as const],
+      variants: [{ name: "strong", output: "network-wifi-full.svg" }],
+    }),
+    resolve: (_g: string, _surface: string, variant: string) =>
       variant === "strong" ? ({ kind: "file", path: "/x.svg" } as const) : null,
   }
-  const ref = iconByStateKey<{ key: string }>("network", (s) => s.key)
+  const ref = iconByStateKey<{ key: string }>("network", "wallpaper", (s) => s.key)
   assert.deepEqual(resolveIconSource(provider, ref, { key: "wifi-full" }), {
     kind: "file",
     path: "/x.svg",
   })
   assert.equal(resolveIconSource(provider, ref, { key: "" }), null)
+  assert.equal(
+    resolveIconSource(
+      provider,
+      iconByStateKey<{ key: string }>("network", "dark-glass", (s) => s.key),
+      { key: "wifi-full" },
+    ),
+    null,
+  )
 })
 
 test("notifier routes keyed/progress intents to the card sink", () => {
