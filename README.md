@@ -69,6 +69,7 @@ import {
   type DesktopBarDescriptor,
 } from "ags-platform"
 import { DesktopNodeView } from "ags-platform/kit/desktop/render"
+import { iconByStateKey, resolveIcon } from "ags-platform/adapters/icon"
 
 const descriptor: DesktopBarDescriptor = {
   schemaVersion: 1,
@@ -94,7 +95,8 @@ const descriptor: DesktopBarDescriptor = {
 }
 
 const view = renderDesktopBar(descriptor, {
-  icons: (group, surface, stateKey) => resolveIcon(/* the bar's IconRef */),
+  icons: (group, surface, stateKey) =>
+    resolveIcon(iconByStateKey(group, surface, () => stateKey), undefined),
   inert: true,          // the workbench: no input, dimmed
 })
 
