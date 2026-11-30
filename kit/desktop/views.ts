@@ -71,6 +71,8 @@ export interface DesktopButtonProps extends DesktopCommonProps, DesktopSizedProp
   readonly tooltipText?: DesktopValue<string>
   readonly canFocus?: boolean
   readonly sensitive?: DesktopValue<boolean>
+  readonly halign?: DesktopAlign
+  readonly valign?: DesktopAlign
   readonly onClicked?: () => void
 }
 
@@ -78,6 +80,7 @@ export interface DesktopLabelProps extends DesktopCommonProps {
   readonly label: DesktopValue<string>
   readonly xalign?: number
   readonly hexpand?: boolean
+  readonly halign?: DesktopAlign
   readonly valign?: DesktopAlign
 }
 
@@ -97,6 +100,23 @@ export interface DesktopSliderProps extends DesktopCommonProps {
   readonly drawValue?: boolean
   readonly sensitive?: DesktopValue<boolean>
   readonly onChange?: (value: number) => void
+}
+
+export interface DesktopSwitchProps extends DesktopCommonProps, DesktopSizedProps {
+  readonly active: DesktopValue<boolean>
+  readonly sensitive?: DesktopValue<boolean>
+  readonly onToggled?: (value: boolean) => void
+}
+
+/** Scroll policy, as data (no GTK import in the pure layer). */
+export type DesktopScrollPolicy = "never" | "automatic" | "always"
+
+export interface DesktopScrollProps extends DesktopCommonProps, DesktopSizedProps {
+  readonly vscrollbar?: DesktopScrollPolicy
+  readonly hscrollbar?: DesktopScrollPolicy
+  readonly maxContentHeight?: number
+  readonly propagateNaturalHeight?: boolean
+  readonly propagateNaturalWidth?: boolean
 }
 
 interface DesktopNodeBase {
@@ -143,6 +163,17 @@ export interface DesktopSliderNode extends DesktopNodeBase {
   readonly props: DesktopSliderProps
 }
 
+export interface DesktopSwitchNode extends DesktopNodeBase {
+  readonly kind: "switch"
+  readonly props: DesktopSwitchProps
+}
+
+export interface DesktopScrollNode extends DesktopNodeBase {
+  readonly kind: "scroll"
+  readonly props: DesktopScrollProps
+  readonly child: DesktopNode
+}
+
 /** The typed presentational tree. It contains no host objects. */
 export type DesktopNode =
   | DesktopCenterBoxNode
@@ -151,6 +182,8 @@ export type DesktopNode =
   | DesktopLabelNode
   | DesktopImageNode
   | DesktopSliderNode
+  | DesktopSwitchNode
+  | DesktopScrollNode
 
 /** Join class parts, preserving reactivity when any part is an accessor. */
 export function desktopClass(
@@ -194,6 +227,36 @@ function image(props: DesktopImageProps, nodeId?: string): DesktopImageNode {
 
 function slider(props: DesktopSliderProps, nodeId?: string): DesktopSliderNode {
   return { kind: "slider", props, nodeId }
+}
+
+function switchNode(
+  props: DesktopSwitchProps,
+  nodeId?: string,
+): DesktopSwitchNode {
+  return { kind: "switch", props, nodeId }
+}
+
+function scroll(
+  props: DesktopScrollProps,
+  child: DesktopNode,
+  nodeId?: string,
+): DesktopScrollNode {
+  return { kind: "scroll", props, child, nodeId }
+}
+
+/**
+ * The node constructors are exported for the panel layer (`./panels`), which
+ * composes the same tree out of the same primitives. They stay the ONLY way a
+ * node is built: the panels never return markup, they return these nodes.
+ */
+export {
+  box as desktopBox,
+  button as desktopButton,
+  label as desktopLabel,
+  image as desktopImage,
+  slider as desktopSlider,
+  switchNode as desktopSwitch,
+  scroll as desktopScroll,
 }
 
 function labelText(value: DesktopValue<string | null>): DesktopValue<string> {
@@ -388,6 +451,81 @@ export function IconSlot(props: IconSlotProps): DesktopButtonNode {
 }
 
 /**
+ * The level control: one leading glyph + the level slider, optionally captioned.
+ *
+ * This is the ONE slider implementation. `AudioWidget` (bar/panel volume),
+ * `AudioRow` (44px row) and the panel layer's `SliderControl` (Display/Sound
+ * cards) all route through it.
+ */
+export interface LevelControlProps {
+  readonly id?: string
+  readonly icon: DesktopValue<IconSource | null>
+  readonly value: DesktopValue<number>
+  readonly min?: number
+  readonly max?: number
+  readonly step?: number
+  readonly muted?: DesktopValue<boolean>
+  readonly iconSize?: number
+  /** Optional caption rendered above the track (Display/Sound cards). */
+  readonly label?: string
+  readonly tooltip?: string
+  readonly class?: string
+  readonly inert?: boolean
+  readonly visible?: DesktopValue<boolean>
+  readonly onToggleMute?: () => void
+  readonly onChange?: (value: number) => void
+}
+
+export function LevelControl(props: LevelControlProps): DesktopBoxNode {
+  const inert = props.inert === true
+  const id = props.id ?? "level"
+  const track = box(
+    {
+      class: desktopClass(
+        "settings-slider",
+        flagClass(props.muted, "audio-muted"),
+        inert ? "is-inert" : null,
+      ),
+      spacing: 9,
+      visible: props.label === undefined ? props.visible : true,
+    },
+    [
+      muteButton(
+        id,
+        props.icon,
+        props.iconSize ?? 17,
+        props.tooltip ?? "Toggle mute",
+        inert,
+        props.onToggleMute,
+      ),
+      levelSlider(
+        id,
+        props.value,
+        inert,
+        props.onChange,
+        props.min,
+        props.max,
+        props.step,
+      ),
+    ],
+    props.label === undefined ? id : `${id}:control`,
+  )
+
+  if (props.label === undefined) return track
+
+  return box(
+    {
+      class: desktopClass(props.class, inert ? "is-inert" : null),
+      orientation: "vertical",
+      spacing: 4,
+      visible: props.visible,
+    },
+    [label({ label: props.label, xalign: 0 }, `${id}:label`), track],
+    id,
+  )
+}
+
+/**
  * The volume control: the speaker/volume icon and the level slider. This is the
  * panel's Sound control; `inert` removes both the mute click and the slider
  * input and dims the row.
@@ -407,30 +545,18 @@ export interface AudioWidgetProps {
 }
 
 export function AudioWidget(props: AudioWidgetProps): DesktopBoxNode {
-  const inert = props.inert === true
-  return box(
-    {
-      class: desktopClass(
-        "settings-slider",
-        flagClass(props.muted, "audio-muted"),
-        inert ? "is-inert" : null,
-      ),
-      spacing: 9,
-      visible: props.visible,
-    },
-    [
-      muteButton(
-        props.id ?? "audio",
-        props.icon,
-        props.iconSize ?? 17,
-        props.tooltip ?? "Toggle mute",
-        inert,
-        props.onToggleMute,
-      ),
-      levelSlider(props.id ?? "audio", props.value, inert, props.onChange),
-    ],
-    props.id ?? "audio",
-  )
+  return LevelControl({
+    id: props.id ?? "audio",
+    icon: props.icon,
+    value: props.value,
+    muted: props.muted,
+    iconSize: props.iconSize,
+    tooltip: props.tooltip,
+    visible: props.visible,
+    inert: props.inert,
+    onToggleMute: props.onToggleMute,
+    onChange: props.onChange,
+  })
 }
 
 /**
@@ -649,6 +775,45 @@ export function PanelRow(props: PanelRowProps): DesktopButtonNode {
 
 // --- shared internals ---
 
+/**
+ * The backend switch (`settings-switch`), the bar's permission pill.
+ *
+ * `onToggled` receives the EXPLICIT next value, never a toggle: the bar's own
+ * `WifiSwitch` filters backend echoes at the widget level, and that policy
+ * stays in the app. The kit only renders the control and forwards what the
+ * host reports.
+ */
+export interface SwitchControlProps {
+  readonly id?: string
+  readonly active: DesktopValue<boolean>
+  readonly sensitive?: DesktopValue<boolean>
+  readonly class?: string
+  readonly inert?: boolean
+  readonly visible?: DesktopValue<boolean>
+  readonly onToggled?: (value: boolean) => void
+}
+
+export function SwitchControl(props: SwitchControlProps): DesktopSwitchNode {
+  const inert = props.inert === true
+  return switchNode(
+    {
+      class: desktopClass(
+        "settings-switch",
+        props.class,
+        inert ? "is-inert" : null,
+      ),
+      active: props.active,
+      visible: props.visible,
+      sensitive: inert ? false : props.sensitive,
+      onToggled:
+        inert || props.onToggled === undefined
+          ? undefined
+          : (value) => props.onToggled?.(value),
+    },
+    props.id ?? "switch",
+  )
+}
+
 function muteButton(
   id: string,
   source: DesktopValue<IconSource | null>,
@@ -685,13 +850,16 @@ function levelSlider(
   value: DesktopValue<number>,
   inert: boolean,
   onChange?: (value: number) => void,
+  min = 0,
+  max = 100,
+  step = 1,
 ): DesktopNode {
   return slider(
     {
       class: desktopClass("settings-level-slider", inert ? "is-inert" : null),
-      min: 0,
-      max: 100,
-      step: 1,
+      min,
+      max,
+      step,
       value,
       hexpand: true,
       drawValue: false,

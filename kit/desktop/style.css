@@ -320,3 +320,434 @@ window#bar label,
   background-color: transparent;
   border-color: transparent;
 }
+
+/* ── Panel layer (REQ-151) ───────────────────────────────────────────────
+   Declarations for the panel shells, headers, rows and controls that
+   `kit/desktop/panels/*` emits. Lifted from `ags-bar/style.css` and
+   `ags-bar/audio/audio-panel.css` unchanged; the bar already ships them, so
+   an app sees no change. Consumers that do not ship the bar sheet (the icon
+   workbench) include this file once. */
+
+/* Frame: the popup body sits inside the host's `.${family}-surface`. */
+.panel-frame,
+.panel-scroll {
+  min-width: 0;
+}
+
+/* The capability tile's text+chevron button: same hit region as the bar's
+   gesture-over-box tile, with no button chrome. */
+.settings-tile-body {
+  padding: 0;
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  color: @on_surface;
+}
+
+.settings-tile-body:hover {
+  background-color: transparent;
+}
+
+/* Mini action tile (Hyprmod) */
+.settings-mini {
+  min-height: 0;
+  padding: 10px;
+  background-color: alpha(@surface_container_high, 0.18);
+  background-image: none;
+  border: 1px solid alpha(@on_surface, 0.10);
+  border-radius: 9px;
+  color: @on_surface;
+  box-shadow: none;
+}
+
+.settings-mini:hover {
+  border-color: @primary;
+}
+
+.settings-mini-icon {
+  min-width: 28px;
+  min-height: 28px;
+}
+
+.settings-mini-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Backend power switch (native Gtk.Switch) */
+.settings-switch {
+  min-width: 42px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 12px;
+  background-color: alpha(@on_surface, 0.2);
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  color: @on_surface;
+  transition: background-color 0.2s ease;
+}
+
+.settings-switch:checked {
+  background-color: @primary;
+  background-image: none;
+}
+
+.settings-switch slider {
+  min-width: 20px;
+  min-height: 20px;
+  margin: 2px;
+  padding: 0;
+  border-radius: 50%;
+  background-color: @on_surface;
+  background-image: none;
+  border: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  transition: background-color 0.2s ease, margin 0.2s ease;
+}
+
+.settings-switch:disabled {
+  opacity: 0.45;
+}
+
+/* Divider, spec rows, section labels, disclosure */
+.settings-divider {
+  min-height: 1px;
+  background-color: alpha(@on_surface, 0.06);
+  margin: 4px 0;
+}
+
+.settings-detail-row {
+  min-height: 18px;
+}
+
+.settings-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: alpha(@on_surface, 0.4);
+  padding: 4px 16px;
+}
+
+.settings-chevron-row {
+  padding: 8px 16px;
+}
+
+.settings-chevron-row:hover {
+  background-color: alpha(@on_surface, 0.05);
+}
+
+.settings-chevron-label {
+  font-size: 13px;
+}
+
+.settings-other-networks {
+  padding: 4px 0;
+}
+
+/* Chips */
+.settings-chip-row {
+  padding: 2px 0;
+}
+
+.settings-chip {
+  background-color: alpha(@on_surface, 0.06);
+  border: 1px solid alpha(@on_surface, 0.1);
+  border-radius: 12px;
+  color: alpha(@on_surface, 0.7);
+  font-size: 11px;
+  padding: 2px 10px;
+}
+
+.settings-chip:hover {
+  border-color: alpha(@on_surface, 0.25);
+}
+
+.settings-chip.active {
+  background-color: alpha(@primary, 0.2);
+  border-color: @primary;
+  color: @primary;
+}
+
+/* Empty states */
+.settings-empty {
+  padding: 18px 10px;
+  font-size: 12px;
+  color: alpha(@on_surface, 0.6);
+}
+
+.settings-message {
+  font-size: 11.5px;
+  color: @tertiary;
+}
+
+.wifi-empty-state {
+  padding: 26px 24px 22px;
+}
+
+.wifi-empty-action {
+  min-height: 40px;
+  margin-top: 14px;
+  padding: 0 16px;
+  border-radius: 9px;
+  border: 1px solid alpha(@on_surface, 0.22);
+  background-color: transparent;
+  color: @on_surface;
+  font-size: 12px;
+}
+
+/* Pinned footer row */
+.settings-wifi-settings-row {
+  padding: 10px 16px;
+  border-top: 1px solid alpha(@on_surface, 0.06);
+}
+
+.settings-wifi-settings-row:hover {
+  background-color: alpha(@on_surface, 0.05);
+}
+
+.settings-wifi-settings-label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.settings-wifi-settings-note {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.settings-wifi-settings-arrow {
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 14px;
+}
+
+/* Battery popup */
+.battery-header-icon {
+  min-width: 18px;
+  min-height: 18px;
+}
+
+.battery-header-pct {
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: alpha(@on_surface, 0.72);
+}
+
+.battery-hero {
+  padding: 10px 16px 14px 16px;
+}
+
+.battery-hero-primary {
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: @on_surface;
+}
+
+.battery-hero-sub {
+  font-size: 12px;
+  color: alpha(@on_surface, 0.62);
+}
+
+.battery-variant {
+  padding: 2px 16px 8px 16px;
+}
+
+.battery-variant-opt {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 4px 10px;
+  border: 1px solid alpha(@on_surface, 0.26);
+  border-radius: 7px;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: @on_surface;
+}
+
+.battery-variant-opt:hover {
+  border-color: @primary;
+}
+
+.battery-variant-opt.sel {
+  border-color: @primary;
+  background-color: alpha(@primary, 0.18);
+}
+
+/* Wi-Fi / Bluetooth popup heads */
+.wifi-head {
+  min-width: 0;
+  padding: 2px 4px 10px;
+}
+
+.bt-head {
+  min-width: 0;
+  padding: 2px 4px 10px;
+}
+
+.wifi-head-id,
+.wifi-head-text,
+.bt-head-text,
+.wifi-head-actions,
+.bt-head-actions {
+  min-width: 0;
+}
+
+.wifi-head-glyph.is-connected {
+  color: @primary;
+}
+
+.wifi-head-glyph.is-off,
+.bt-head-glyph.is-off {
+  opacity: 0.55;
+}
+
+.wifi-head-glyph-image {
+  min-width: 19px;
+  min-height: 19px;
+}
+
+.bt-head-glyph-image {
+  min-width: 20px;
+  min-height: 26px;
+}
+
+.wifi-head-title,
+.bt-head-title {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.wifi-head-sub {
+  font-size: 11.5px;
+  color: alpha(@on_surface, 0.62);
+}
+
+.bt-head-sub {
+  font-size: 11px;
+  color: alpha(@on_surface, 0.62);
+}
+
+/* Sound panel + now-playing dropdown (from ags-bar/audio/audio-panel.css) */
+.audio-panel,
+.audio-scroll-body {
+  min-width: 0;
+}
+
+.audio-hero-top {
+  min-height: 26px;
+  margin-bottom: 6px;
+}
+
+.audio-section-label {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: alpha(@on_surface, 0.5);
+}
+
+.audio-big-value {
+  min-width: 68px;
+}
+
+.audio-big-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.audio-big-unit {
+  margin-left: 1px;
+}
+
+.audio-settings {
+  min-width: 0;
+}
+
+.audio-settings-head {
+  margin-bottom: 10px;
+  font-weight: 650;
+}
+
+.audio-settings-row,
+.audio-settings-text {
+  min-width: 0;
+}
+
+.audio-settings-name {
+  font-weight: 600;
+}
+
+.audio-settings-help {
+  font-size: 11px;
+  color: alpha(@on_surface, 0.6);
+}
+
+.audio-tray {
+  min-width: 0;
+}
+
+.audio-tray-head {
+  min-width: 0;
+  padding: 0 2px 8px;
+}
+
+.audio-tray-source,
+.audio-tray-source-name,
+.audio-tray-title,
+.audio-tray-artist,
+.audio-tray-player,
+.audio-tray-player-row,
+.audio-tray-player-meta,
+.audio-tray-player-name,
+.audio-tray-player-track {
+  min-width: 0;
+}
+
+.audio-tray-caption {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: alpha(@on_surface, 0.5);
+}
+
+.audio-tray-title {
+  font-weight: 600;
+}
+
+.audio-tray-player {
+  min-height: 38px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+.audio-tray-player-name {
+  font-weight: 600;
+}
+
+/* Path chip (new in the kit; the workbench's slot-path affordance). */
+.desktop-path-chip {
+  padding: 4px 8px;
+  border: 1px solid alpha(@on_surface, 0.12);
+  border-radius: 7px;
+}
+
+.desktop-path-chip-glyph {
+  font-size: 11px;
+  color: alpha(@on_surface, 0.5);
+}
+
+.desktop-path-chip-text {
+  font-size: 11.5px;
+}
+
+.desktop-path-chip-note {
+  font-size: 10.5px;
+  color: alpha(@on_surface, 0.62);
+}

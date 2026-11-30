@@ -26,7 +26,10 @@ import {
   type DesktopLabelNode,
   type DesktopNode,
   type DesktopOrientation,
+  type DesktopScrollNode,
+  type DesktopScrollPolicy,
   type DesktopSliderNode,
+  type DesktopSwitchNode,
 } from "./views.ts"
 
 /** Draw a tagged `IconSource` into a `Gtk.Image`; null clears it. */
@@ -100,6 +103,10 @@ function renderNode(node: DesktopNode): JSX.Element {
       return image(node)
     case "slider":
       return slider(node)
+    case "switch":
+      return switchWidget(node)
+    case "scroll":
+      return scroll(node)
   }
 }
 
@@ -145,6 +152,8 @@ function button(node: DesktopButtonNode): JSX.Element {
       tooltipText={prop(node.props.tooltipText)}
       canFocus={node.props.canFocus}
       sensitive={prop(node.props.sensitive)}
+      halign={align(node.props.halign)}
+      valign={align(node.props.valign)}
       widthRequest={node.props.widthRequest}
       heightRequest={node.props.heightRequest}
       onClicked={
@@ -164,6 +173,7 @@ function label(node: DesktopLabelNode): JSX.Element {
       label={prop(node.props.label)}
       xalign={node.props.xalign}
       hexpand={node.props.hexpand}
+      halign={align(node.props.halign)}
       valign={align(node.props.valign)}
     />
   )
@@ -202,5 +212,56 @@ function slider(node: DesktopSliderNode): JSX.Element {
           : (self: { get_value: () => number }) => node.props.onChange?.(self.get_value())
       }
     />
+  )
+}
+
+function switchWidget(node: DesktopSwitchNode): JSX.Element {
+  return (
+    <switch
+      class={prop(node.props.class)}
+      visible={prop(node.props.visible)}
+      active={prop(node.props.active)}
+      sensitive={prop(node.props.sensitive)}
+      valign={Gtk.Align.CENTER}
+      widthRequest={node.props.widthRequest}
+      heightRequest={node.props.heightRequest}
+      onNotifyActive={
+        node.props.onToggled === undefined
+          ? undefined
+          : (self: { get_active: () => boolean }) =>
+              node.props.onToggled?.(self.get_active())
+      }
+    />
+  )
+}
+
+function policy(value: DesktopScrollPolicy | undefined): Gtk.PolicyType | undefined {
+  switch (value) {
+    case "never":
+      return Gtk.PolicyType.NEVER
+    case "automatic":
+      return Gtk.PolicyType.AUTOMATIC
+    case "always":
+      return Gtk.PolicyType.ALWAYS
+    default:
+      return undefined
+  }
+}
+
+function scroll(node: DesktopScrollNode): JSX.Element {
+  return (
+    <scrolledwindow
+      class={prop(node.props.class)}
+      visible={prop(node.props.visible)}
+      heightRequest={node.props.heightRequest}
+      widthRequest={node.props.widthRequest}
+      hscrollbarPolicy={policy(node.props.hscrollbar)}
+      vscrollbarPolicy={policy(node.props.vscrollbar)}
+      maxContentHeight={node.props.maxContentHeight}
+      propagateNaturalHeight={node.props.propagateNaturalHeight}
+      propagateNaturalWidth={node.props.propagateNaturalWidth}
+    >
+      {renderNode(node.child)}
+    </scrolledwindow>
   )
 }

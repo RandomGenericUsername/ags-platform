@@ -9,6 +9,57 @@ and `v0.2.0`); consumers pin the tag, not the manifest field.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-11-30
+
+Additive release: the desktop panel layer. Every panel/popup the bar can open is
+now a shared kit component plus a descriptor section, so the Icon Workbench
+renders the real settings panel and popups, not a copy. Ticket:
+[`REQ-151`](./tickets/REQ-151-desktop-panels/ticket.md).
+
+### Added
+
+- **`DesktopBarDescriptor.panels`**: the full panel inventory. Each entry
+  carries `id`, `title`, `family` (`settings`/`wifi`/`bluetooth`/`battery`/
+  `audio`/`tray`), `role` (`main`/`page`/`popover`), the bar control that opens
+  it (`trigger.nodeId` + `openStateKey`), `parent` for sub-pages/in-panel
+  popovers, `width`, `keyboard`, `visibleWhen`, a `header` (title, subtitle,
+  back, icon slot, trailing controls/reading) and ordered `sections` + `footer`.
+  New element/control kinds: `section-header`, `detail`, `divider`, `empty`,
+  `hero`, `disclosure`, `footer-row`, `slider`, `switch`, `segmented`, `button`,
+  `path-chip`, `icon-toggle`. Every icon call site is a declared
+  `(group, surface, stateKey)`; `icon-toggle` also declares `offStateKey`.
+  `validateDesktopDescriptor` claims the panel ids too; `desktopPanels`,
+  `desktopPanel`, `desktopPanelsForTrigger` and `desktopPanelElements` resolve it.
+- **`kit/desktop/panels/`**: pure shells (`PanelFrame`, `PanelHeader`,
+  `PanelSection`, `CapabilityTile`), rows (`DetailRow`, `SectionHeader`,
+  `Divider`, `EmptyState`, `Hero`, `DisclosureRow`, `FooterRow`) and controls
+  (`SliderControl`, `SwitchRow`, `SegmentedControl`, `ActionButton`,
+  `PathChip`, `IconToggle`), plus `renderDesktopPanel`/`renderDesktopPanels` —
+  the one descriptor→panel path. Markup/classes are the bar's
+  (`.settings-*`, `.wifi-head`, `.bt-head`, `.battery-*`, `.audio-*`).
+- **`views.ts`**: `LevelControl` (the one glyph+slider control;
+  `AudioWidget`/`SliderControl` route through it) and `SwitchControl`.
+- **`render.tsx`**: the `switch` and `scroll` node kinds, so the one host adapter
+  renders the panel switches and scrolled bodies too.
+- **`style.css`**: the panel-layer declarations lifted from
+  `ags-bar/style.css`/`ags-bar/audio/audio-panel.css`, plus the kit's
+  `.desktop-path-chip`.
+- **Tests**: `tests/fixtures/desktop-panels.ts` (all ten panels) and
+  `tests/desktop-panels.test.ts` (round-trip/validation, per-panel unique
+  `nodeId`s, trigger resolution, declared-slot rendering, inert vs live,
+  declarative visibility, and the pure/app-free/no-markup gate).
+
+### Changed
+
+- `package.json` exports `./kit/desktop/panels` and `./kit/desktop/panels/*`.
+- `index.ts` re-exports the panel layer and the new descriptor types.
+
+### Not modelled
+
+The power menu (`wlogout`) and the capture/recording popover are not
+bar-owned panels, and the launcher apps are not panels; see the ticket's
+inventory for why.
+
 ## [1.5.0] - 2026-11-30
 
 Additive release: the shared desktop kit. One typed bar descriptor plus the

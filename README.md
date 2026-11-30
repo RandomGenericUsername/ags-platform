@@ -50,12 +50,14 @@ know WHY nothing was drawn.
 ## Desktop kit (presentational)
 
 `REQ-022` adds the shared desktop widgets the bar and the icon workbench both
-render. They live in `kit/desktop/` and are split into three files:
+render; `REQ-151` adds every panel/popup the bar can open. They live in
+`kit/desktop/`:
 
 | File | What it is |
 | --- | --- |
-| `descriptor.ts` | the one typed, serialisable `DesktopBarDescriptor` (order, conditions, `group`/`surface`/`stateKey`, panel rows, metrics). PURE. |
-| `views.ts` | the presentational components (`BarShell`, `WorkspaceIndicator`, `Clock`, `IconSlot`, `AudioWidget`/`AudioRow`, `PanelOpener`, `PanelShell`, `PanelRow`) and `renderDesktopBar(descriptor, options)`. PURE — each returns a typed `DesktopNode` tree. |
+| `descriptor.ts` | the one typed, serialisable `DesktopBarDescriptor` (order, conditions, `group`/`surface`/`stateKey`, panel rows, the full `panels` inventory, metrics). PURE. |
+| `views.ts` | the presentational components (`BarShell`, `WorkspaceIndicator`, `Clock`, `IconSlot`, `AudioWidget`/`AudioRow`/`LevelControl`, `SwitchControl`, `PanelOpener`, `PanelShell`, `PanelRow`) and `renderDesktopBar(descriptor, options)`. PURE — each returns a typed `DesktopNode` tree. |
+| `panels/` | the panel layer: `PanelFrame`/`PanelHeader`/`PanelSection` shells, `PanelRow`/`DetailRow`/`SectionHeader`/`Divider`/`EmptyState`/`Hero`/`DisclosureRow`/`FooterRow` rows, the `SliderControl`/`SwitchRow`/`SegmentedControl`/`ActionButton`/`PathChip`/`IconToggle`/`CapabilityTile` controls, and `renderDesktopPanels(descriptor, options)`. PURE. |
 | `render.tsx` | the ONE AGS/GTK host adapter (`DesktopNodeView`) that turns a `DesktopNode` into the bar's real widgets/classes. |
 
 The separation is deliberate: the component contract and the inert/live
@@ -66,6 +68,7 @@ bar's exact declarations for consumers that do not ship `ags-bar/style.css`.
 ```ts
 import {
   renderDesktopBar,
+  renderDesktopPanels,
   type DesktopBarDescriptor,
 } from "ags-platform"
 import { DesktopNodeView } from "ags-platform/kit/desktop/render"
@@ -103,17 +106,28 @@ const view = renderDesktopBar(descriptor, {
 // Both apps mount the same tree; only `inert`/handlers differ.
 <DesktopNodeView node={view.bar} />
 <DesktopNodeView node={view.panel} />
+
+// Every bar panel/popup, from the same descriptor (REQ-151).
+const panels = renderDesktopPanels(descriptor, { icons, inert: true })
+for (const panel of panels) <DesktopNodeView node={panel.node} />
 ```
 
 - **One descriptor, two consumers.** The bar emits live values (icons, labels,
   state) into the descriptor; the workbench feeds a fixture and
   `inert: true`. Reordering the bar is a descriptor edit.
+- **Panels are data.** `descriptor.panels` names each panel's id, family, role,
+  the bar control that opens it (`trigger.nodeId`), its parent page/popover,
+  visibility condition, header, sections, rows, controls and footer. Every icon
+  call site is a declared `(group, surface, stateKey)`; a power toggle also
+  declares `offStateKey`.
 - **No app-to-app import.** `ags-bar` and `ags-icme` both depend on
   `ags-platform`; neither imports the other. The workbench does not
-  re-implement a widget — `renderDesktopBar` is the only widget path.
+  re-implement a widget — `renderDesktopBar`/`renderDesktopPanels` are the only
+  widget paths.
 - **Inert is a property of every component.** In inert mode no `onClicked`/
-  `onChange` reaches the host, `sensitive` is false and the root carries
-  `is-inert` (70% opacity). Live mode passes the same tree with handlers.
+  `onToggle`/`onChange`/`onSelect` reaches the host, `sensitive` is false and
+  the node carries `is-inert` (70% opacity). Live mode passes the same tree with
+  handlers.
 - **Metrics are one contract.** 48px bar, 28px bar icons, 340px panel, 44px
   rows, 20px panel icons, 10px chevron (`DESKTOP_METRICS`). Apps may override
   per descriptor; components never carry their own copies.
@@ -127,7 +141,12 @@ No app imports another app — the kit is the shared presentational seam.
 
 ## Releases
 
-Current release: **`v1.5.0`** — the desktop kit: one `DesktopBarDescriptor` plus
+Current release: **`v1.6.0`** — the desktop panel layer: `descriptor.panels`
+(the settings main/pages, the Wi-Fi/Bluetooth/battery popups, the sound panel,
+the now-playing dropdown and the in-panel gear popovers), the pure
+`kit/desktop/panels/*` shells/rows/controls, `renderDesktopPanels`, and the
+`switch`/`scroll` node kinds in the one host adapter (REQ-151). `v1.5.0` was the
+bar kit: one `DesktopBarDescriptor` plus
 the presentational `BarShell`/`WorkspaceIndicator`/`Clock`/`IconSlot`/
 `AudioWidget`/`PanelOpener`/`PanelShell`/`PanelRow` components and the one
 `DesktopNodeView` host adapter, with inert mode for the icon workbench (REQ-022).

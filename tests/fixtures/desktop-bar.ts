@@ -12,6 +12,10 @@
 import type { DesktopBarDescriptor } from "../../kit/desktop/descriptor.ts"
 import type { IconSource } from "../../ports/icon-source.ts"
 import type { DesktopIconResolver } from "../../kit/desktop/views.ts"
+import {
+  DESKTOP_PANELS_FIXTURE,
+  DESKTOP_PANELS_STATE,
+} from "./desktop-panels.ts"
 
 export const DESKTOP_BAR_FIXTURE: DesktopBarDescriptor = {
   schemaVersion: 1,
@@ -19,7 +23,9 @@ export const DESKTOP_BAR_FIXTURE: DesktopBarDescriptor = {
     recording: true,
     batteryPresent: true,
     wireless: true,
+    ...DESKTOP_PANELS_STATE,
   },
+  panels: DESKTOP_PANELS_FIXTURE,
   sections: {
     start: [
       {

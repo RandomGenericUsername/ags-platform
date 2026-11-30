@@ -11,6 +11,8 @@
     "./conformance/*": "./conformance/*.ts",
     "./kit/*": "./kit/*.ts",
     "./kit/desktop/render": "./kit/desktop/render.tsx",
+    "./kit/desktop/panels": "./kit/desktop/panels/index.ts",
+    "./kit/desktop/panels/*": "./kit/desktop/panels/*.ts",
     "./kit/desktop/style.css": "./kit/desktop/style.css"
   }
 }
