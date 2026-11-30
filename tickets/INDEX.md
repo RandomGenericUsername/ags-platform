@@ -33,7 +33,7 @@
 - [REQ-020-surface-window-role/ticket.md](./REQ-020-surface-window-role/ticket.md) — Appearance parser accepts the required contracts v0.12.0 `surface.window` role | `done` | tag: v1.1.0 | worktree: .worktrees/REQ-020/ | branch: ticket/REQ-020-surface-window-role
 - [REQ-149-icon-surface-chain/ticket.md](./REQ-149-icon-surface-chain/ticket.md) — Surface-aware icon chain: `IconRef.surface`, `(group, surface, key)`, schemaVersion 2 gate | `done` | tag: v1.3.0 | worktree: .worktrees/REQ-149/ | branch: ticket/REQ-149-icon-surface-chain
 - [REQ-150-icon-surface-styles/ticket.md](./REQ-150-icon-surface-styles/ticket.md) — Per-surface style resolution: `surface_styles` in the icon manifest gate and chain | `done` | tag: v1.4.0 | worktree: .worktrees/REQ-150/ | branch: ticket/REQ-150-icon-surface-styles
-- [REQ-022-desktop-kit/ticket.md](./REQ-022-desktop-kit/ticket.md) — Desktop kit: one bar descriptor + presentational widgets shared by the bar and the icon workbench | `in-progress` | worktree: .worktrees/REQ-022/ | branch: ticket/REQ-022-desktop-kit
+- [REQ-022-desktop-kit/ticket.md](./REQ-022-desktop-kit/ticket.md) — Desktop kit: one bar descriptor + presentational widgets shared by the bar and the icon workbench | `done` | tag: v1.5.0 | worktree: .worktrees/REQ-022/ | branch: ticket/REQ-022-desktop-kit
 
 ## Bugs
 

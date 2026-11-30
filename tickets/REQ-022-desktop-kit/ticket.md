@@ -2,7 +2,7 @@
 id: REQ-022
 title: "Desktop kit: one bar descriptor + presentational widgets shared by the bar and the icon workbench"
 kind: requirement
-status: in-progress
+status: done
 lane: 2 — bounded implementation
 links:
   openspec: none
@@ -163,6 +163,6 @@ not move. No composition file was edited here.
 
 ## Status
 
-In progress on `ticket/REQ-022-desktop-kit`, worktree `.worktrees/REQ-022/`,
-base `9ec8fba` (`main`, `v1.4.1`). Closeout updates this section with the tag
-and merge; no other-repo edit and no pin edit.
+Complete on `ticket/REQ-022-desktop-kit`, worktree `.worktrees/REQ-022/`, base
+`9ec8fba` (`main`, `v1.4.1`). Annotated tag `v1.5.0`; merged fast-forward to
+`main`. No other-repo edit and no pin edit.

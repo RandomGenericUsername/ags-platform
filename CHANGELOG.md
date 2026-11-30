@@ -9,6 +9,61 @@ and `v0.2.0`); consumers pin the tag, not the manifest field.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-30
+
+Additive release: the shared desktop kit. One typed bar descriptor plus the
+presentational bar/panel widgets, consumed by both `ags-bar` (live) and the
+`ags-icme` icon workbench (inert). Ticket:
+[`REQ-022`](./tickets/REQ-022-desktop-kit/ticket.md).
+
+### Added
+
+- **`kit/desktop/descriptor.ts` — `DesktopBarDescriptor`**: the single
+  serialisable layout contract (ordered `start`/`center`/`end` sections,
+  declarative `visibleWhen` conditions, each slot's
+  `group`/`surface`/`stateKey`, ordered panel rows, and the
+  48/28/340/44/20/10 metrics). `validateDesktopDescriptor` /
+  `parseDesktopDescriptor` gate shape, duplicate ids, surfaces and conditions;
+  `desktopMetrics`, `desktopBarItems` and `isDesktopItemVisible` resolve it.
+- **`kit/desktop/views.ts` — the presentational components**:
+  `BarShell`, `WorkspaceIndicator`, `Clock`, `IconSlot` (a supplied
+  `IconSource` at 28px), `AudioWidget`/`AudioRow` (volume icon + level slider),
+  `PanelOpener`, `PanelShell`, `PanelRow` (44px row, 20px icon, chevron). They
+  are PURE: each returns a typed `DesktopNode` tree, so their shape and the
+  inert/live contract run on a stock runner.
+- **`renderDesktopBar(descriptor, options)`**: the one path from a descriptor to
+  the component tree. The workbench passes a fixture + `inert: true` (no
+  handlers, `sensitive: false`, `is-inert`/70% dim); the bar passes live icon
+  resolution and handlers.
+- **`kit/desktop/render.tsx` — `DesktopNodeView`**: the ONE AGS/GTK host
+  adapter; it maps the tree onto the bar's real widgets/classes and keeps static
+  props static while wrapping accessors in `createComputed`. Also exported via
+  `ags-platform/kit/desktop/render`.
+- **`kit/desktop/style.css`**: the bar's exact presentational declarations
+  (shell, widgets, workspace indicator, clock, settings surface/rows, slider,
+  chevron, inert opacity) for consumers that do not ship `ags-bar/style.css`.
+- Package exports `./kit/*`, `./kit/desktop/render` and
+  `./kit/desktop/style.css`; the pure components + descriptor are also
+  re-exported from the package root.
+
+### Changed
+
+- `tsconfig.platform.json` now typechecks `kit/**` and carries the gnim JSX
+  settings; `tests/tsconfig.tests.json` includes the pure kit modules.
+- The desktop-stack typecheck remains a local gate (AGENTS §4); CI keeps
+  `make test` / `make exports` / `make typecheck-tests`.
+
+### Downstream
+
+- `ags-bar`: replace the hand-written centerbox/panel rows with `BarShell` +
+  `renderDesktopBar` + `DesktopNodeView`; the existing `style.css` selectors are
+  unchanged.
+- `ags-icme` (icon workbench): render the fixture descriptor through
+  `renderDesktopBar(..., { inert: true })` and mount `DesktopNodeView`; no
+  widget markup in the workbench.
+- Program tuple: `ags-platform` moves `v1.4.1 -> v1.5.0`. `contracts` and
+  `dotfiles-assets` do not move for this slice.
+
 ## [1.4.1] - 2026-11-29
 
 Correctness release: the bundled `icons.json` fallback is refreshed to the

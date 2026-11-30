@@ -47,15 +47,90 @@ another surface's artifact and never uses the ref fallback. `explainIconSource`
 returns the full outcome (`ok`, `source`, `reason`, `key`) when a caller needs to
 know WHY nothing was drawn.
 
+## Desktop kit (presentational)
+
+`REQ-022` adds the shared desktop widgets the bar and the icon workbench both
+render. They live in `kit/desktop/` and are split into three files:
+
+| File | What it is |
+| --- | --- |
+| `descriptor.ts` | the one typed, serialisable `DesktopBarDescriptor` (order, conditions, `group`/`surface`/`stateKey`, panel rows, metrics). PURE. |
+| `views.ts` | the presentational components (`BarShell`, `WorkspaceIndicator`, `Clock`, `IconSlot`, `AudioWidget`/`AudioRow`, `PanelOpener`, `PanelShell`, `PanelRow`) and `renderDesktopBar(descriptor, options)`. PURE — each returns a typed `DesktopNode` tree. |
+| `render.tsx` | the ONE AGS/GTK host adapter (`DesktopNodeView`) that turns a `DesktopNode` into the bar's real widgets/classes. |
+
+The separation is deliberate: the component contract and the inert/live
+difference are tested on a stock runner without GTK, while the host adapter is
+covered by the local desktop typecheck. `kit/desktop/style.css` carries the
+bar's exact declarations for consumers that do not ship `ags-bar/style.css`.
+
+```ts
+import {
+  renderDesktopBar,
+  type DesktopBarDescriptor,
+} from "ags-platform"
+import { DesktopNodeView } from "ags-platform/kit/desktop/render"
+
+const descriptor: DesktopBarDescriptor = {
+  schemaVersion: 1,
+  state: { recording: true },
+  sections: {
+    start: [{ kind: "workspaces", id: "workspaces", count: 4, active: 1 }],
+    center: [{ kind: "clock", id: "clock", date: "2026-11-30", time: "20:14" }],
+    end: [
+      { kind: "icon", id: "battery", group: "battery", surface: "wallpaper", stateKey: "discharging-75" },
+      { kind: "audio", id: "volume", group: "volume", surface: "wallpaper", stateKey: "volume-medium", value: 62, muted: false },
+      { kind: "icon", id: "mic", group: "microphone", surface: "wallpaper", stateKey: "microphone-mic-on", visibleWhen: { kind: "equals", key: "recording", value: true } },
+      { kind: "panel-opener", id: "settings", group: "settings", surface: "wallpaper", stateKey: "default" },
+    ],
+  },
+  panel: {
+    id: "connectivity",
+    title: "Connectivity",
+    rows: [
+      { kind: "row", id: "panel-wifi", group: "network", surface: "dark-glass", stateKey: "wifi-full", title: "Wi-Fi", subtitle: "garuda-5G - strong" },
+      { kind: "audio", id: "panel-sound", group: "volume", surface: "dark-glass", stateKey: "volume-medium", title: "Sound", value: 62, muted: false },
+    ],
+  },
+}
+
+const view = renderDesktopBar(descriptor, {
+  icons: (group, surface, stateKey) => resolveIcon(/* the bar's IconRef */),
+  inert: true,          // the workbench: no input, dimmed
+})
+
+// Both apps mount the same tree; only `inert`/handlers differ.
+<DesktopNodeView node={view.bar} />
+<DesktopNodeView node={view.panel} />
+```
+
+- **One descriptor, two consumers.** The bar emits live values (icons, labels,
+  state) into the descriptor; the workbench feeds a fixture and
+  `inert: true`. Reordering the bar is a descriptor edit.
+- **No app-to-app import.** `ags-bar` and `ags-icme` both depend on
+  `ags-platform`; neither imports the other. The workbench does not
+  re-implement a widget — `renderDesktopBar` is the only widget path.
+- **Inert is a property of every component.** In inert mode no `onClicked`/
+  `onChange` reaches the host, `sensitive` is false and the root carries
+  `is-inert` (70% opacity). Live mode passes the same tree with handlers.
+- **Metrics are one contract.** 48px bar, 28px bar icons, 340px panel, 44px
+  rows, 20px panel icons, 10px chevron (`DESKTOP_METRICS`). Apps may override
+  per descriptor; components never carry their own copies.
+
 ## Consumers
 
-`ags-apps` (bar + the sibling apps), plus any AGS app that wants shared icons/events/preferences/
-notifications. The platform depends on `contracts`; it never depends on an app.
+`ags-bar` (the live bar), `ags-icme` (the icon workbench) and the other standalone
+apps; plus any AGS app that wants shared icons/events/preferences/notifications or
+the desktop kit. The platform depends on `contracts`; it never depends on an app.
+No app imports another app — the kit is the shared presentational seam.
 
 ## Releases
 
-Current release: **`v1.4.1`** — the bundled `icons.json` fallback refreshed to
-`dotfiles-assets v1.2.0` (`brightness` and the three media groups declare
+Current release: **`v1.5.0`** — the desktop kit: one `DesktopBarDescriptor` plus
+the presentational `BarShell`/`WorkspaceIndicator`/`Clock`/`IconSlot`/
+`AudioWidget`/`PanelOpener`/`PanelShell`/`PanelRow` components and the one
+`DesktopNodeView` host adapter, with inert mode for the icon workbench (REQ-022).
+The bundled `icons.json` fallback refreshed to `dotfiles-assets v1.2.0` in
+`v1.4.1` (`brightness` and the three media groups declare
 `serves: [wallpaper, dark-glass]`; per-surface icon styles (`surface_styles` ->
 `(state, style)` row) landed in `v1.4.0`; the surface-aware icon chain,
 `IconRef.surface`, `(group, surface, state key)` resolution,
