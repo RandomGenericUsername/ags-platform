@@ -8,6 +8,9 @@
     ".": "./index.ts",
     "./ports/*": "./ports/*.ts",
     "./adapters/*": "./adapters/*.ts",
-    "./conformance/*": "./conformance/*.ts"
+    "./conformance/*": "./conformance/*.ts",
+    "./kit/*": "./kit/*.ts",
+    "./kit/desktop/render": "./kit/desktop/render.tsx",
+    "./kit/desktop/style.css": "./kit/desktop/style.css"
   }
 }

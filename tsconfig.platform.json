@@ -25,7 +25,12 @@
     "resolveJsonModule is REQUIRED: adapters/icon-registry.ts imports the",
     "build-time manifest ../icons.json. allowImportingTsExtensions is REQUIRED:",
     "the source uses explicit .ts specifiers, which Node's type-stripping test",
-    "runner needs (see tests/tsconfig.tests.json)."
+    "runner needs (see tests/tsconfig.tests.json).",
+    "",
+    "kit/** is in this program because the desktop kit has ONE host adapter",
+    "(kit/desktop/render.tsx) that imports ags/gi; the rest of kit/desktop is",
+    "pure and is ALSO typechecked by tests/tsconfig.tests.json. jsx/jsxImportSource",
+    "match the bar's config so the adapter compiles exactly as it does in an app."
   ],
   "compilerOptions": {
     "module": "ES2022",
@@ -37,8 +42,17 @@
     "skipLibCheck": true,
     "lib": ["ES2022", "DOM"],
     "types": [],
-    "noEmit": true
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "ags/gtk4"
   },
-  "include": ["index.ts", "ports/**/*.ts", "adapters/**/*.ts", "@girs/index.d.ts"],
+  "include": [
+    "index.ts",
+    "ports/**/*.ts",
+    "adapters/**/*.ts",
+    "kit/**/*.ts",
+    "kit/**/*.tsx",
+    "@girs/index.d.ts"
+  ],
   "exclude": ["node_modules", "tests"]
 }

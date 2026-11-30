@@ -1,0 +1,322 @@
+/* ── Desktop kit (REQ-022) ───────────────────────────────────────────────
+   Presentational CSS for the platform's bar/panel components. The declarations
+   are lifted from `ags-bar/style.css` unchanged (the owner's comparison target),
+   so an app that already ships that sheet needs no visual change. Consumers
+   that do not ship it (the icon workbench) include this file once.
+
+   Semantic roles only. The two literals are the bar's existing glyph/text
+   shadows and the green live dot; neither is a palette role in the corpus. */
+
+/* ── Bar shell ───────────────────────────────────────────────────────── */
+
+window#bar,
+.bar {
+  background-color: transparent;
+  color: @on_surface;
+  font-weight: bold;
+  min-height: 48px;
+}
+
+window#bar > centerbox,
+.bar > centerbox {
+  background-color: transparent;
+  border-radius: 10px;
+  margin: 2px;
+}
+
+window#bar label,
+.bar label {
+  padding: 0 12px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+/* Widget icon normalization — all SVGs render at a consistent size regardless
+   of intrinsic viewBox (battery=1024, wifi=96, etc.). */
+.widget-icon {
+  min-width: 28px;
+  min-height: 28px;
+  /* Glyph-shaped drop shadow ON the icon itself (macOS look). */
+  -gtk-icon-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+}
+
+/* Icon-only floating buttons — every widget renders as a bare icon floating
+   on the wallpaper: no button chrome, no box plate. */
+.widget {
+  padding: 0 8px;
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+
+.widget:hover,
+.widget:active,
+.widget:checked,
+.widget:focus {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+
+/* Workspace indicator */
+.workspace-indicator {
+  padding: 0 8px;
+}
+
+.workspace-indicator button {
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 8px;
+  padding: 0 4px;
+}
+
+.workspace-indicator button.workspace-btn {
+  background-color: transparent;
+  color: @on_surface;
+}
+
+.workspace-indicator button.active {
+  background-color: @primary;
+  color: @on_primary;
+}
+
+/* Clock */
+.clock {
+  padding: 0 16px;
+  font-size: 16px;
+}
+
+/* ── Settings / panel surface ────────────────────────────────────────── */
+
+.settings-surface {
+  background-color: alpha(@surface, 0.94);
+  border: 1.5px solid @primary;
+  border-radius: 12px;
+  padding: 11px;
+}
+
+.settings-card {
+  background-color: alpha(@surface_container_high, 0.18);
+  border: 1px solid alpha(@on_surface, 0.10);
+  border-radius: 9px;
+  padding: 10px 11px;
+}
+
+.settings-card-title {
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+/* Capability tile — icon is the toggle, row/chevron opens the list */
+.settings-tile {
+  background-color: alpha(@surface_container_high, 0.18);
+  border: 1px solid alpha(@on_surface, 0.10);
+  border-radius: 9px;
+  padding: 8px 11px 8px 10px;
+}
+
+.settings-tile-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-tile-sub {
+  font-size: 11px;
+  color: alpha(@on_surface, 0.62);
+}
+
+.settings-chevron {
+  font-size: 16px;
+  color: alpha(@on_surface, 0.5);
+}
+
+/* Icon toggle — the glyph IS the power switch. */
+.settings-icon-toggle {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+
+.settings-icon-toggle:hover,
+.settings-icon-toggle:active,
+.settings-icon-toggle:focus {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+
+.settings-toggle-glyph {
+  min-width: 28px;
+  min-height: 28px;
+}
+
+.settings-icon-toggle.off .settings-toggle-glyph {
+  opacity: 0.4;
+}
+
+/* Nav header (subviews) */
+.settings-nav-header {
+  min-height: 26px;
+  padding-bottom: 7px;
+}
+
+.settings-back {
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border-radius: 8px;
+  background-color: alpha(@on_surface, 0.12);
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  color: @on_surface;
+}
+
+.settings-back:hover {
+  background-color: alpha(@on_surface, 0.2);
+}
+
+.settings-back-glyph {
+  font-size: 18px;
+}
+
+.settings-nav-title {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+/* Slider (Gtk.Scale) — the audio control */
+.settings-slider {
+  min-height: 20px;
+}
+
+.settings-slider-glyph {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+
+.settings-slider-glyph:hover {
+  background-color: alpha(@on_surface, 0.1);
+  border-radius: 6px;
+}
+
+.settings-slider-icon {
+  opacity: 0.85;
+}
+
+.settings-level-slider trough {
+  min-height: 10px;
+  min-width: 10px;
+  border-radius: 99px;
+  background-color: alpha(@on_surface, 0.16);
+  border: none;
+}
+
+.settings-level-slider trough highlight {
+  border-radius: 99px;
+  background-color: @primary;
+}
+
+.settings-level-slider trough slider {
+  min-width: 15px;
+  min-height: 15px;
+  margin: -3px 0;
+  border: none;
+  border-radius: 50%;
+  background-color: @on_surface;
+  box-shadow: none;
+}
+
+.settings-level-slider value {
+  color: transparent;
+}
+
+/* Wi-Fi / Bluetooth / battery rows */
+.settings-net {
+  min-height: 0;
+  padding: 8px 9px;
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  border-radius: 7px;
+  box-shadow: none;
+  color: @on_surface;
+}
+
+.settings-net:hover {
+  background-color: alpha(@on_surface, 0.08);
+}
+
+.settings-net.sel {
+  background-color: @primary_container;
+  color: @on_primary_container;
+}
+
+.settings-net.out-of-range {
+  opacity: 0.45;
+}
+
+.settings-net-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  min-width: 48px;
+}
+
+.settings-net-sub {
+  font-size: 10.5px;
+  color: alpha(@on_surface, 0.62);
+}
+
+.settings-net.sel .settings-net-sub {
+  color: alpha(@on_primary_container, 0.85);
+}
+
+.settings-net-signal {
+  min-width: 30px;
+  min-height: 30px;
+}
+
+/* Panel title (the workbench's "Connectivity" heading). */
+.panel-title {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: alpha(@on_surface, 0.62);
+  padding: 6px 8px;
+}
+
+/* Kit row: the workbench's 44px/20px contract; the bar may pass its own row
+   height/icon size through the component props. */
+.panel-row {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 11px;
+}
+
+.panel-row-glyph {
+  min-width: 20px;
+}
+
+/* ── Inert mode ───────────────────────────────────────────────────────
+   The workbench renders the real widgets, not a copy. Inert mode removes all
+   input and dims the chrome to the UX spec's 70%. */
+.is-inert {
+  opacity: 0.7;
+}
+
+.is-inert:hover {
+  background-color: transparent;
+  border-color: transparent;
+}
