@@ -21,6 +21,13 @@ key resolves through the group's `bar_mappings.states` table:
 const volumeIcon = iconByStateKey<VolumeState>("volume", "wallpaper", s => s.key)
 ```
 
+When a group declares `styles` (several drawings of one state set), the surface
+also picks the drawing: `style = surface_styles[surface] ?? styles[0]`, and the
+row is the `(state, style)` cell. `bar_mappings.states` still maps a state to
+its default-style row and never changes; only the surface chooses which style
+renders. Example from the corpus: `bluetooth` renders the rune on `wallpaper`
+and the badge on `dark-glass`, from one group.
+
 Ink selection is a render-time concern: the runtime bakes the surface's ink into
 the artifact. The ref only declares WHERE the icon sits, and the chain derives
 the artifact name mechanically:
@@ -47,10 +54,12 @@ notifications. The platform depends on `contracts`; it never depends on an app.
 
 ## Releases
 
-Current release: **`v1.3.0`** — surface-aware icon chain (`IconRef.surface`,
-`(group, surface, state key)` resolution, `<stem>@<surface>.svg` naming) and the
-`schema_major 2` manifest gate (`v1.2.0` was the sound-panel manifest refresh;
-see [`CHANGELOG.md`](./CHANGELOG.md)). The appearance consumer below is from
+Current release: **`v1.4.0`** — per-surface icon styles (`surface_styles` ->
+`(state, style)` row, `dotfiles-assets v1.1.0`; the surface-aware icon chain,
+`IconRef.surface`, `(group, surface, state key)` resolution,
+`<stem>@<surface>.svg` naming and the `schema_major 2` manifest gate landed in
+`v1.3.0`; `v1.2.0` was the sound-panel manifest refresh; see
+[`CHANGELOG.md`](./CHANGELOG.md)). The appearance consumer below is from
 `v1.1.0` — Generations v3 consumer (contracts `v0.8.0`;
 window role from contracts `v0.12.0`) plus the appearance CSS validator patch:
 one immutable `state/generations/<genHash>/`, one watched `state/current` hop,

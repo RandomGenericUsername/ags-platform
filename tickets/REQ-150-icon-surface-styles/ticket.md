@@ -2,7 +2,7 @@
 id: REQ-150
 title: "Per-surface style resolution: surface_styles in the icon manifest gate and chain"
 kind: requirement
-status: in-progress
+status: done
 lane: 2 — bounded implementation
 links:
   openspec: none
@@ -53,15 +53,79 @@ sites, and every composition pin (reported, not edited).
 
 ## Acceptance
 
-- [ ] `readIconGroup` accepts a valid `surface_styles` map and returns it typed;
+- [x] `readIconGroup` accepts a valid `surface_styles` map and returns it typed;
       a styles-less group carrying it, an unserved/unknown surface key, and an
       undeclared style value each throw `IconManifestError` naming the group.
-- [ ] The chain resolves `bluetooth` to the rune row on `wallpaper` and the
+- [x] The chain resolves `bluetooth` to the rune row on `wallpaper` and the
       badge row on `dark-glass`; a styled group without `surface_styles`
       resolves `styles[0]`; unstyled groups are unchanged.
-- [ ] `icons.json` is the `schema_major 2` projection of `dotfiles-assets
+- [x] `icons.json` is the `schema_major 2` projection of `dotfiles-assets
       v1.1.0`: 132 rows, `styles`/`surface_styles`/row `state`/`style` carried,
       same byte format, accepted by the in-repo gate.
-- [ ] Wrong-surface blanking and `@surface` naming tests still pass.
-- [ ] `make gates` (test, exports, typecheck-tests, typecheck) green.
-- [ ] Annotated MINOR tag; branch merged to `main`; pin value reported.
+- [x] Wrong-surface blanking and `@surface` naming tests still pass.
+- [x] `make gates` (test, exports, typecheck-tests, typecheck) green.
+- [x] Annotated MINOR tag; branch merged to `main`; pin value reported.
+
+## Evidence / verify
+
+Run from `.worktrees/REQ-150/`, branch
+`ticket/REQ-150-icon-surface-styles`, base `b720b41` (main, `v1.3.0`).
+
+| Claim | Command | Result |
+| --- | --- | --- |
+| Full pure suite | `make test` | `tests 159 / pass 159 / fail 0`, exit 0 (was 151; +8) |
+| Package/export gate | `make exports` | `2 pass / 0 fail`, exit 0 |
+| Pure test typecheck | `make typecheck-tests` | `OK: 0 errors in the pure test suite`, exit 0 |
+| Local desktop typecheck | `make typecheck` | `OK: 0 errors in the ags-platform tree`; 7 tolerated `/usr/share/ags/js` errors, exit 0 |
+| All local gates | `make gates` | exit 0 |
+| Bluetooth resolution on the SHIPPED manifest | `node /tmp/opencode/req150/chain.mjs` | `style(wallpaper)=rune` -> `bluetooth-on@wallpaper.svg`, `bluetooth-off@wallpaper.svg`; `style(dark-glass)=badge` -> `bluetooth-on-badge@dark-glass.svg`, `bluetooth-off-badge@dark-glass.svg`; `style(solid)=rune` -> `BLANK reason=wrong-surface` |
+| styles[0] fallback on the shipped manifest | same script | `group=network styles=["default","bold","rounded"] surface_styles=undefined`; `wallpaper wifi-full -> wifi-full-default.svg` |
+| Gate refusals | `node --test tests/icon-manifest.test.ts` | 12 pass, including: `"surface_styles" names "chrome", not one of ...`; `names surface "solid", which the group does not serve [wallpaper, dark-glass]`; `maps "wallpaper" to "flat", not one of the declared styles [rune, badge]`; `... has no "styles" axis`; variant style not declared / missing |
+| Chain coverage | `node --test tests/icon-source.test.ts` | 11 pass, including bluetooth rune/badge per surface, direct-ref style step, `styles[0]` fallback, unchanged wrong-surface and `@surface` naming |
+| Shipped manifest provenance | `python3` projection of `dotfiles-assets` `v1.1.0` `icons/mappings/icons.yaml` with `json.dumps(indent=2, sort_keys=True)` + newline | 23 groups / 132 rows; `bluetooth.surface_styles = {'wallpaper': 'rune', 'dark-glass': 'badge'}`; re-serialising `icons.json` reproduces it byte-for-byte |
+| Format unchanged | round-trip check | `json.dumps(d, indent=2, sort_keys=True) + "\n" == icons.json` -> `True` |
+
+## Commits
+
+| Commit | Subject |
+| --- | --- |
+| `6048279` | `tickets: file REQ-150 per-surface icon style resolution` |
+| `19f3114` | `feat(REQ-150): resolve icons by per-surface style` |
+| this closeout commit | `docs(REQ-150): document per-surface styles and v1.4.0` |
+
+## Downstream
+
+- **`dotfiles-runtime`**: the manifest producer must copy `styles`,
+  `surface_styles` and each row's `state`/`style` verbatim, or the platform gate
+  rejects the produced artifact (a styled group whose rows have no `style`).
+  `dotfiles-v3/scripts/sync-icons-manifest.py`'s `CARRY` tuple is still
+  `("variants", "color_mappings", "bar_mappings")`; that producer edit is
+  outside this repo.
+- **`ags-bar`**: no call-site change for parity. `bluetooth` keeps its state
+  table (`bluetooth-on` -> `bluetooth-on`), so the bar resolves the rune
+  exactly as before; the badge appears only when a ref declares `dark-glass`.
+- **Artifact names move for `bluetooth`**: `serves` is now
+  `[wallpaper, dark-glass]`, so the multi-surface rule derives
+  `bluetooth-on@wallpaper.svg` (the v1.0.0 render was `bluetooth-on.svg`). That
+  is the corpus's surface dimension, not this slice: the runtime renders the
+  suffixed artifacts once it consumes v1.1.0.
+
+## Pin values (reported, not edited)
+
+Live in `dotfiles-v3/dotfiles/provisioning/program-tuple.yaml`:
+
+```text
+ags-platform: v1.2.0
+contracts: v0.14.0
+dotfiles-assets: v1.0.0
+```
+
+This slice needs `ags-platform: v1.4.0`. The corpus slice (`dotfiles-assets
+v1.1.0`, REQ-150 there) also needs `dotfiles-assets: v1.1.0`; `contracts` does
+not move. No composition file was edited here.
+
+## Status
+
+Complete on `ticket/REQ-150-icon-surface-styles`, worktree
+`.worktrees/REQ-150/`, base `b720b41` (main, `v1.3.0`). Closeout commit tagged
+`v1.4.0` and merged fast-forward to `main`. No other-repo edit and no pin edit.

@@ -9,6 +9,51 @@ and `v0.2.0`); consumers pin the tag, not the manifest field.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-29
+
+Per-surface icon styles for the `dotfiles-assets v1.1.0` corpus. `schemaVersion`
+stays `2` (the field is additive). Ticket:
+[`REQ-150`](./tickets/REQ-150-icon-surface-styles/ticket.md).
+
+### Added
+
+- **`surface_styles` in the manifest gate** (`ports/icon-manifest.ts`): the
+  optional per-group `surface -> declared style` map the corpus introduced for
+  "one category, several drawings". A group must declare `styles`; every key
+  must be a surface the group serves; every value must be a declared style.
+  A styles-less group carrying the map, an unknown/unserved surface key, and an
+  undeclared style value each throw `IconManifestError` naming the group. The
+  row `state`/`style` fields are validated too (a styled group's rows declare a
+  declared style).
+- **`iconStyleForSurface(group, surface)`** - the corpus resolution step, pure:
+  `surface_styles[surface] ?? styles[0]`, or `undefined` for an unstyled group.
+- **`iconRowForSurface(group, base, surface)`** - the row for `base`'s state in
+  the style the surface selects. Exported from `./ports/icon-source`,
+  `./adapters/icon` and the package root.
+- `bluetooth` now renders both of its drawings from ONE category: the rune rows
+  (`styles: [rune, badge]`, `surface_styles: {wallpaper: rune,
+  dark-glass: badge}`) on the bar and the badge rows on the dark-glass panel.
+
+### Changed
+
+- The one chain now resolves `state key -> bar_mappings.states -> state -> the
+  (state, style) row -> artifact`, where `style = surface_styles[surface] ??
+  styles[0]` when the group declares styles. `bar_mappings.states` is
+  untouched: it still names the default-style row, and the surface picks the
+  drawing. A direct `iconByVariant` ref on a styled group takes the same step
+  (its row's state on the surface's style).
+- **`icons.json`** regenerated from the pinned `dotfiles-assets v1.1.0` corpus:
+  `schemaVersion: 2`, 132 rows (130 + the two bluetooth badge rows), with
+  `styles`/`surface_styles` and per-row `state`/`style` carried; byte format
+  unchanged (`json.dumps(indent=2, sort_keys=True)` + newline).
+
+### Unchanged
+
+- Wrong-surface requests still blank with reason `wrong-surface` and never use
+  the ref fallback; a multi-surface group still derives
+  `<stem>@<surface>.svg`; single-surface groups keep the unprefixed name; and
+  `IconRef` carries no new field (the surface was already part of the address).
+
 ## [1.3.0] - 2026-11-29
 
 Surface-aware icon chain for the `schema_major 2` icon corpus. Slice 5 of the
