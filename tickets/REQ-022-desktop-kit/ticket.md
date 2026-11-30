@@ -100,7 +100,7 @@ Baseline: `main` at `9ec8fba` (`v1.4.1`), clean; worktree
 
 | Claim | Command | Observed |
 | --- | --- | --- |
-| Full pure suite | `make test` | `tests 176 / pass 176 / fail 0`, exit 0 (was 159; +17) |
+| Full pure suite | `make test` | `tests 176 / pass 176 / fail 0`, exit 0 (was 160; +16) |
 | Package/export gate | `make exports` | `2 pass / 0 fail`, exit 0 |
 | Pure test typecheck | `make typecheck-tests` | `OK: 0 errors in the pure test suite`, exit 0 |
 | Local desktop typecheck | `make typecheck` | `OK: 0 errors in the ags-platform tree`; 7 tolerated `/usr/share/ags/js` errors, exit 0 |
