@@ -59,7 +59,7 @@ function providerFor(groups: Readonly<Record<string, unknown>>): IconProvider {
 
 const provider = providerFor(manifest.groups)
 
-/** The artifact this repo ships: the v1.1.0 projection the registry imports. */
+/** The artifact this repo ships: the v1.2.0 projection the registry imports. */
 const shipped = readIconManifest(
   JSON.parse(
     readFileSync(new URL("../icons.json", import.meta.url), "utf8"),
@@ -133,6 +133,43 @@ test("bluetooth renders its rune on wallpaper and its badge on dark-glass", () =
   )
   assert.equal(wrong.ok, false)
   if (!wrong.ok) assert.equal(wrong.reason, "wrong-surface")
+})
+
+test("v1.2.0's wallpaper-painted groups resolve on both surfaces", () => {
+  // The bar's brightness glyph and media strip paint over the wallpaper, so
+  // dotfiles-assets v1.2.0 makes these four groups serve wallpaper AND
+  // dark-glass. The bundled manifest is the pre-converge fallback: with the
+  // stale v1.1.0 projection one side of every pair blanked (`wrong-surface`).
+  const cases: readonly (readonly [string, string, string])[] = [
+    ["brightness", "default", "brightness"],
+    ["media-controls", "shuffle", "media-controls-shuffle"],
+    ["media-transport", "play", "media-transport-play"],
+    ["media-transport-panel", "play", "media-transport-panel-play"],
+  ]
+  for (const [group, row, stem] of cases) {
+    const data = readIconGroup(shipped.groups[group], group)
+    assert.deepEqual(data.serves, ["wallpaper", "dark-glass"], `${group} serves`)
+    for (const surface of ["wallpaper", "dark-glass"] as const) {
+      const resolution = explainIconSource(
+        shippedProvider,
+        iconByVariant<Record<string, never>>(group, surface, () => row),
+        {},
+      )
+      assert.equal(resolution.ok, true, `${group} ${row} on ${surface}`)
+      assert.deepEqual(resolution.source, {
+        kind: "file",
+        path: `/state/dotfiles/current/icons/${stem}@${surface}.svg`,
+      })
+    }
+    // solid is still nobody's surface: the addition never widens the group.
+    const solid = explainIconSource(
+      shippedProvider,
+      iconByVariant<Record<string, never>>(group, "solid", () => row),
+      {},
+    )
+    assert.equal(solid.ok, false)
+    if (!solid.ok) assert.equal(solid.reason, "wrong-surface")
+  }
 })
 
 test("a direct variant ref also takes the surface's style", () => {

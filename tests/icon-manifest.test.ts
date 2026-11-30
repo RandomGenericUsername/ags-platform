@@ -276,7 +276,7 @@ test("the shipped icons.json is the schema_major 2 projection of the corpus", ()
   const names = Object.keys(manifest.groups)
   assert.deepEqual(names, Object.keys(raw).filter((key) => key !== "schemaVersion"))
 
-  let multiSurface = 0
+  const multiSurface: string[] = []
   let rows = 0
   for (const name of names) {
     const group = readIconGroup(manifest.groups[name], name)
@@ -289,13 +289,48 @@ test("the shipped icons.json is the schema_major 2 projection of the corpus", ()
         `${name} still carries the retired row ${variant.name}`,
       )
     }
-    if (group.serves !== undefined && group.serves.length > 1) multiSurface += 1
+    if (group.serves !== undefined && group.serves.length > 1) {
+      multiSurface.push(name)
+    }
   }
-  // The surface dimension replaced the system-* duplicates: at least the
-  // battery/volume/microphone/power-menu families serve more than one surface.
-  assert.ok(multiSurface >= 4, `expected >= 4 multi-surface groups, got ${multiSurface}`)
-  // dotfiles-assets v1.1.0: 130 -> 132 rows (bluetooth's two badge rows).
-  assert.equal(rows, 132, `the v1.1.0 corpus has 132 rows, got ${rows}`)
+  // The surface dimension replaced the system-* duplicates. v1.2.0 also makes
+  // the bar's brightness glyph and media strip legal on the wallpaper, so the
+  // multi-surface inventory is exactly these nine groups.
+  assert.deepEqual(
+    multiSurface.sort(),
+    [
+      "battery",
+      "bluetooth",
+      "brightness",
+      "media-controls",
+      "media-transport",
+      "media-transport-panel",
+      "microphone",
+      "power-menu",
+      "volume",
+    ],
+    `unexpected multi-surface groups: ${multiSurface.join(", ")}`,
+  )
+  // dotfiles-assets v1.1.0: 130 -> 132 rows (bluetooth's two badge rows);
+  // v1.2.0 adds served surfaces only, so the row count and names hold.
+  assert.equal(rows, 132, `the corpus has 132 rows, got ${rows}`)
+
+  // v1.2.0: the four groups the bar paints over the wallpaper declare both
+  // surfaces. Their refs used to blank with `wrong-surface` in the bundled
+  // pre-converge fallback.
+  for (const name of [
+    "brightness",
+    "media-controls",
+    "media-transport",
+    "media-transport-panel",
+  ]) {
+    const group = readIconGroup(manifest.groups[name], name)
+    assert.deepEqual(
+      group.serves,
+      ["wallpaper", "dark-glass"],
+      `${name} must serve wallpaper and dark-glass`,
+    )
+  }
 
   // The one bluetooth category keeps both drawings and the surface map that
   // chooses between them; the projection carries all three fields.
@@ -310,7 +345,9 @@ test("the shipped icons.json is the schema_major 2 projection of the corpus", ()
   )
   assert.equal(badge?.state, "bluetooth-on")
   assert.equal(badge?.style, "badge")
-  assert.equal(badge?.surface, "dark-glass")
+  // v1.2.0 dropped the row-level `dark-glass` override: the badge row is
+  // served on every group surface and `surface_styles` selects the drawing.
+  assert.equal(badge?.surface, undefined)
   assert.equal(
     names.some((name) => name.startsWith("system-")),
     false,

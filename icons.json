@@ -188,7 +188,6 @@
         "output": "bluetooth-on-badge.svg",
         "state": "bluetooth-on",
         "style": "badge",
-        "surface": "dark-glass",
         "template": "settings-panel/bluetooth/default/icon.svg"
       },
       {
@@ -199,7 +198,6 @@
         "output": "bluetooth-off-badge.svg",
         "state": "bluetooth-off",
         "style": "badge",
-        "surface": "dark-glass",
         "template": "settings-panel/bluetooth/default/icon.svg"
       }
     ]
@@ -208,6 +206,10 @@
     "color_mappings": {
       "COLOR_FOREGROUND": "on_backdrop"
     },
+    "serves": [
+      "wallpaper",
+      "dark-glass"
+    ],
     "surface": "wallpaper",
     "variants": [
       {
@@ -351,6 +353,10 @@
     "color_mappings": {
       "COLOR_FOREGROUND": "on_surface"
     },
+    "serves": [
+      "wallpaper",
+      "dark-glass"
+    ],
     "surface": "dark-glass",
     "variants": [
       {
@@ -393,6 +399,10 @@
     "color_mappings": {
       "COLOR_FOREGROUND": "on_surface"
     },
+    "serves": [
+      "wallpaper",
+      "dark-glass"
+    ],
     "surface": "dark-glass",
     "variants": [
       {
@@ -422,6 +432,10 @@
       "COLOR_BACKGROUND": "primary",
       "COLOR_FOREGROUND": "on_primary"
     },
+    "serves": [
+      "wallpaper",
+      "dark-glass"
+    ],
     "surface": "dark-glass",
     "variants": [
       {
