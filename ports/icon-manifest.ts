@@ -13,11 +13,19 @@
  *    is a registry that silently resolves the wrong ink forever.
  *
  * 2. THE GROUP VIEW. `readIconGroup` validates the subset the resolution chain
- *    reads (surface / serves / variants) and returns it typed, so the chain
- *    never touches unvalidated JSON.
+ *    reads (surface / serves / styles / surface_styles / variants) and returns
+ *    it typed, so the chain never touches unvalidated JSON.
+ *
+ * `surface_styles` (dotfiles-assets v1.1.0) is the optional per-surface style
+ * map the chain applies when it picks a row: legal only on a group that
+ * declares `styles`, keys are surfaces the group serves, values are declared
+ * styles. The corpus also requires the selected style's rows to sit on that
+ * surface and the default surface to resolve to `styles[0]`; those are the
+ * corpus's to enforce (the platform trusts a gated manifest) - it enforces the
+ * three rules a WRONG map would break at resolution time.
  *
  * Group fields the platform does not read (`template`, `color_mappings`,
- * `bar_mappings`, `styles`, …) pass through untouched; the registry addresses
+ * `bar_mappings`, …) pass through untouched; the registry addresses
  * `bar_mappings` separately.
  */
 import {
@@ -119,9 +127,77 @@ function readServes(
   return serves
 }
 
+function readStyles(
+  value: unknown,
+  where: string,
+): readonly string[] | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new IconManifestError(
+      `${where}: "styles" must be a non-empty array of style names when present`,
+    )
+  }
+  const styles: string[] = []
+  for (const entry of value) {
+    if (typeof entry !== "string" || entry.length === 0) {
+      throw new IconManifestError(
+        `${where}: "styles" names ${JSON.stringify(entry)}, not a non-empty style name`,
+      )
+    }
+    if (styles.includes(entry)) {
+      throw new IconManifestError(
+        `${where}: "styles" lists ${JSON.stringify(entry)} twice`,
+      )
+    }
+    styles.push(entry)
+  }
+  return styles
+}
+
+function readSurfaceStyles(
+  value: unknown,
+  served: readonly IconSurface[],
+  styles: readonly string[] | undefined,
+  where: string,
+): Readonly<Partial<Record<IconSurface, string>>> | undefined {
+  if (value === undefined) return undefined
+  if (!isRecord(value)) {
+    throw new IconManifestError(
+      `${where}: "surface_styles" must be an object of surface -> style`,
+    )
+  }
+  if (!styles) {
+    throw new IconManifestError(
+      `${where}: "surface_styles" is declared but the group has no "styles" axis`,
+    )
+  }
+
+  const surfaceStyles: Partial<Record<IconSurface, string>> = {}
+  for (const [key, style] of Object.entries(value)) {
+    if (!isIconSurface(key)) {
+      throw new IconManifestError(
+        `${where}: "surface_styles" names ${JSON.stringify(key)}, not one of ${ICON_SURFACES.join(", ")}`,
+      )
+    }
+    if (!served.includes(key)) {
+      throw new IconManifestError(
+        `${where}: "surface_styles" names surface "${key}", which the group does not serve [${served.join(", ")}]`,
+      )
+    }
+    if (typeof style !== "string" || !styles.includes(style)) {
+      throw new IconManifestError(
+        `${where}: "surface_styles" maps "${key}" to ${JSON.stringify(style)}, not one of the declared styles [${styles.join(", ")}]`,
+      )
+    }
+    surfaceStyles[key] = style
+  }
+  return surfaceStyles
+}
+
 function readVariants(
   value: unknown,
   serves: readonly IconSurface[] | undefined,
+  styles: readonly string[] | undefined,
   where: string,
 ): readonly IconVariant[] {
   if (!Array.isArray(value) || value.length === 0) {
@@ -172,11 +248,37 @@ function readVariants(
       }
     }
 
-    variants.push(
-      override === undefined
-        ? { name, output }
-        : { name, output, surface: override },
-    )
+    const state = entry.state
+    if (state !== undefined && (typeof state !== "string" || state.length === 0)) {
+      throw new IconManifestError(
+        `${where}: variant "${name}" has a non-string or empty "state"`,
+      )
+    }
+
+    const style = entry.style
+    if (style !== undefined && (typeof style !== "string" || style.length === 0)) {
+      throw new IconManifestError(
+        `${where}: variant "${name}" has a non-string or empty "style"`,
+      )
+    }
+    if (styles && style === undefined) {
+      throw new IconManifestError(
+        `${where}: variant "${name}" must declare a "style" from the group's [${styles.join(", ")}]`,
+      )
+    }
+    if (styles && style !== undefined && !styles.includes(style)) {
+      throw new IconManifestError(
+        `${where}: variant "${name}" style "${style}" is not one of the group's declared styles [${styles.join(", ")}]`,
+      )
+    }
+
+    variants.push({
+      name,
+      output,
+      ...(state === undefined ? {} : { state }),
+      ...(style === undefined ? {} : { style }),
+      ...(override === undefined ? {} : { surface: override }),
+    })
   }
   return variants
 }
@@ -199,9 +301,20 @@ export function readIconGroup(value: unknown, name: string): IconGroup {
   }
 
   const serves = readServes(value.serves, surface, where)
-  const variants = readVariants(value.variants, serves, where)
+  const styles = readStyles(value.styles, where)
+  const surfaceStyles = readSurfaceStyles(
+    value.surface_styles,
+    serves ?? [surface],
+    styles,
+    where,
+  )
+  const variants = readVariants(value.variants, serves, styles, where)
 
-  return serves === undefined
-    ? { surface, variants }
-    : { surface, serves, variants }
+  return {
+    surface,
+    variants,
+    ...(serves === undefined ? {} : { serves }),
+    ...(styles === undefined ? {} : { styles }),
+    ...(surfaceStyles === undefined ? {} : { surface_styles: surfaceStyles }),
+  }
 }

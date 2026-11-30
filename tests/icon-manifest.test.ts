@@ -153,6 +153,119 @@ test("a group must declare well-formed variants", () => {
   )
 })
 
+function styledGroup(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    surface: "wallpaper",
+    serves: ["wallpaper", "dark-glass"],
+    styles: ["rune", "badge"],
+    surface_styles: { wallpaper: "rune", "dark-glass": "badge" },
+    variants: [
+      {
+        name: "bluetooth-on",
+        state: "bluetooth-on",
+        style: "rune",
+        output: "bluetooth-on.svg",
+      },
+      {
+        name: "bluetooth-off",
+        state: "bluetooth-off",
+        style: "rune",
+        output: "bluetooth-off.svg",
+      },
+      {
+        name: "bluetooth-on-badge",
+        state: "bluetooth-on",
+        style: "badge",
+        output: "bluetooth-on-badge.svg",
+        surface: "dark-glass",
+      },
+      {
+        name: "bluetooth-off-badge",
+        state: "bluetooth-off",
+        style: "badge",
+        output: "bluetooth-off-badge.svg",
+        surface: "dark-glass",
+      },
+    ],
+    ...overrides,
+  }
+}
+
+test("styles and surface_styles are accepted and typed", () => {
+  const group = readIconGroup(styledGroup(), "bluetooth")
+  assert.deepEqual(group.styles, ["rune", "badge"])
+  assert.deepEqual(group.surface_styles, {
+    wallpaper: "rune",
+    "dark-glass": "badge",
+  })
+  const badge = group.variants.find((variant) => variant.name === "bluetooth-on-badge")
+  assert.equal(badge?.state, "bluetooth-on")
+  assert.equal(badge?.style, "badge")
+  assert.equal(badge?.surface, "dark-glass")
+})
+
+test("surface_styles must name a surface the group serves", () => {
+  assert.throws(
+    () => readIconGroup(styledGroup({ surface_styles: { chrome: "rune" } }), "bluetooth"),
+    /"surface_styles" names "chrome", not one of wallpaper, dark-glass, solid/,
+  )
+  assert.throws(
+    () => readIconGroup(styledGroup({ surface_styles: { solid: "rune" } }), "bluetooth"),
+    /"surface_styles" names surface "solid", which the group does not serve \[wallpaper, dark-glass\]/,
+  )
+  assert.throws(
+    () => readIconGroup(styledGroup({ surface_styles: ["rune"] }), "bluetooth"),
+    /"surface_styles" must be an object of surface -> style/,
+  )
+})
+
+test("surface_styles must name a declared style", () => {
+  assert.throws(
+    () => readIconGroup(styledGroup({ surface_styles: { wallpaper: "flat" } }), "bluetooth"),
+    /"surface_styles" maps "wallpaper" to "flat", not one of the declared styles \[rune, badge\]/,
+  )
+})
+
+test("a group without styles must not carry surface_styles", () => {
+  assert.throws(
+    () =>
+      readIconGroup(
+        {
+          surface: "wallpaper",
+          surface_styles: { wallpaper: "default" },
+          variants: [{ name: "x", output: "x.svg" }],
+        },
+        "battery",
+      ),
+    /group "battery": "surface_styles" is declared but the group has no "styles" axis/,
+  )
+})
+
+test("a styled group's rows must declare a declared style", () => {
+  assert.throws(
+    () =>
+      readIconGroup(
+        styledGroup({
+          variants: [{ name: "x", state: "x", style: "flat", output: "x.svg" }],
+        }),
+        "bluetooth",
+      ),
+    /variant "x" style "flat" is not one of the group's declared styles \[rune, badge\]/,
+  )
+  assert.throws(
+    () =>
+      readIconGroup(
+        {
+          surface: "wallpaper",
+          styles: ["rune"],
+          variants: [{ name: "x", output: "x.svg" }],
+        },
+        "rune-only",
+      ),
+    /variant "x" must declare a "style" from the group's \[rune\]/,
+  )
+})
+
 test("the shipped icons.json is the schema_major 2 projection of the corpus", () => {
   const raw = JSON.parse(
     readFileSync(new URL("../icons.json", import.meta.url), "utf8"),
@@ -164,8 +277,10 @@ test("the shipped icons.json is the schema_major 2 projection of the corpus", ()
   assert.deepEqual(names, Object.keys(raw).filter((key) => key !== "schemaVersion"))
 
   let multiSurface = 0
+  let rows = 0
   for (const name of names) {
     const group = readIconGroup(manifest.groups[name], name)
+    rows += group.variants.length
     assert.ok(group.variants.length > 0, `${name} has variants`)
     for (const variant of group.variants) {
       assert.equal(
@@ -179,6 +294,23 @@ test("the shipped icons.json is the schema_major 2 projection of the corpus", ()
   // The surface dimension replaced the system-* duplicates: at least the
   // battery/volume/microphone/power-menu families serve more than one surface.
   assert.ok(multiSurface >= 4, `expected >= 4 multi-surface groups, got ${multiSurface}`)
+  // dotfiles-assets v1.1.0: 130 -> 132 rows (bluetooth's two badge rows).
+  assert.equal(rows, 132, `the v1.1.0 corpus has 132 rows, got ${rows}`)
+
+  // The one bluetooth category keeps both drawings and the surface map that
+  // chooses between them; the projection carries all three fields.
+  const bluetooth = readIconGroup(manifest.groups["bluetooth"], "bluetooth")
+  assert.deepEqual(bluetooth.styles, ["rune", "badge"])
+  assert.deepEqual(bluetooth.surface_styles, {
+    wallpaper: "rune",
+    "dark-glass": "badge",
+  })
+  const badge = bluetooth.variants.find(
+    (variant) => variant.name === "bluetooth-on-badge",
+  )
+  assert.equal(badge?.state, "bluetooth-on")
+  assert.equal(badge?.style, "badge")
+  assert.equal(badge?.surface, "dark-glass")
   assert.equal(
     names.some((name) => name.startsWith("system-")),
     false,

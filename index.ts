@@ -59,6 +59,8 @@ export {
   iconByStateKey,
   iconByVariant,
   iconGroupSurfaces,
+  iconRowForSurface,
+  iconStyleForSurface,
   iconVariantServes,
   isIconSurface,
   resolveIconSource,

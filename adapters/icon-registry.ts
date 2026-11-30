@@ -16,6 +16,8 @@ interface Variant {
   name: string
   template: string
   output: string
+  state?: string
+  style?: string
   surface?: IconSurface
 }
 
@@ -28,6 +30,8 @@ interface BarMapping {
 interface IconGroupEntry {
   surface: IconSurface
   serves?: IconSurface[]
+  styles?: string[]
+  surface_styles?: Partial<Record<IconSurface, string>>
   color_mappings: Record<string, string>
   variants: Variant[]
   bar_mappings?: BarMapping
@@ -75,7 +79,12 @@ class IconRegistry {
     return entries[group]?.bar_mappings ?? null
   }
 
-  /** The group's declared surfaces/variants, or null when it is unknown. */
+  /**
+   * The group's declared surfaces/styles/variants, or null when it is unknown.
+   * `styles`/`surface_styles` are carried so the port chain can select the row
+   * a surface renders (`surface_styles[surface] ?? styles[0]`); `resolve` below
+   * is then asked for that row's artifact by name.
+   */
   getGroup(group: string): IconGroup | null {
     return groups.get(group) ?? null
   }

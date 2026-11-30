@@ -152,17 +152,55 @@
     "color_mappings": {
       "COLOR_FOREGROUND": "on_backdrop"
     },
+    "serves": [
+      "wallpaper",
+      "dark-glass"
+    ],
+    "styles": [
+      "rune",
+      "badge"
+    ],
     "surface": "wallpaper",
+    "surface_styles": {
+      "dark-glass": "badge",
+      "wallpaper": "rune"
+    },
     "variants": [
       {
         "name": "bluetooth-on",
         "output": "bluetooth-on.svg",
+        "state": "bluetooth-on",
+        "style": "rune",
         "template": "status-bar/bluetooth/on/default/icon.svg"
       },
       {
         "name": "bluetooth-off",
         "output": "bluetooth-off.svg",
+        "state": "bluetooth-off",
+        "style": "rune",
         "template": "status-bar/bluetooth/off/default/icon.svg"
+      },
+      {
+        "color_mappings": {
+          "COLOR_FOREGROUND": "primary"
+        },
+        "name": "bluetooth-on-badge",
+        "output": "bluetooth-on-badge.svg",
+        "state": "bluetooth-on",
+        "style": "badge",
+        "surface": "dark-glass",
+        "template": "settings-panel/bluetooth/default/icon.svg"
+      },
+      {
+        "color_mappings": {
+          "COLOR_FOREGROUND": "on_surface"
+        },
+        "name": "bluetooth-off-badge",
+        "output": "bluetooth-off-badge.svg",
+        "state": "bluetooth-off",
+        "style": "badge",
+        "surface": "dark-glass",
+        "template": "settings-panel/bluetooth/default/icon.svg"
       }
     ]
   },
@@ -453,21 +491,32 @@
       "OPACITY_ARC_3": "1",
       "OPACITY_ARC_4": "1"
     },
+    "styles": [
+      "default",
+      "bold",
+      "rounded"
+    ],
     "surface": "wallpaper",
     "variants": [
       {
         "name": "wifi-full-default",
         "output": "wifi-full-default.svg",
+        "state": "wifi-full",
+        "style": "default",
         "template": "status-bar/network/wifi-full/default/icon.svg"
       },
       {
         "name": "wifi-full-bold",
         "output": "wifi-full-bold.svg",
+        "state": "wifi-full",
+        "style": "bold",
         "template": "status-bar/network/wifi-full/bold/icon.svg"
       },
       {
         "name": "wifi-full-rounded",
         "output": "wifi-full-rounded.svg",
+        "state": "wifi-full",
+        "style": "rounded",
         "template": "status-bar/network/wifi-full/rounded/icon.svg"
       },
       {
@@ -476,11 +525,15 @@
         },
         "name": "wifi-high-default",
         "output": "wifi-high-default.svg",
+        "state": "wifi-high",
+        "style": "default",
         "template": "status-bar/network/wifi/default/icon.svg"
       },
       {
         "name": "wifi-high-bold",
         "output": "wifi-high-bold.svg",
+        "state": "wifi-high",
+        "style": "bold",
         "template": "status-bar/network/wifi-high/bold/icon.svg"
       },
       {
@@ -489,6 +542,8 @@
         },
         "name": "wifi-high-rounded",
         "output": "wifi-high-rounded.svg",
+        "state": "wifi-high",
+        "style": "rounded",
         "template": "status-bar/network/wifi/rounded/icon.svg"
       },
       {
@@ -498,11 +553,15 @@
         },
         "name": "wifi-medium-default",
         "output": "wifi-medium-default.svg",
+        "state": "wifi-medium",
+        "style": "default",
         "template": "status-bar/network/wifi/default/icon.svg"
       },
       {
         "name": "wifi-medium-bold",
         "output": "wifi-medium-bold.svg",
+        "state": "wifi-medium",
+        "style": "bold",
         "template": "status-bar/network/wifi-medium/bold/icon.svg"
       },
       {
@@ -512,6 +571,8 @@
         },
         "name": "wifi-medium-rounded",
         "output": "wifi-medium-rounded.svg",
+        "state": "wifi-medium",
+        "style": "rounded",
         "template": "status-bar/network/wifi/rounded/icon.svg"
       },
       {
@@ -522,11 +583,15 @@
         },
         "name": "wifi-low-default",
         "output": "wifi-low-default.svg",
+        "state": "wifi-low",
+        "style": "default",
         "template": "status-bar/network/wifi/default/icon.svg"
       },
       {
         "name": "wifi-low-bold",
         "output": "wifi-low-bold.svg",
+        "state": "wifi-low",
+        "style": "bold",
         "template": "status-bar/network/wifi-low/bold/icon.svg"
       },
       {
@@ -537,61 +602,85 @@
         },
         "name": "wifi-low-rounded",
         "output": "wifi-low-rounded.svg",
+        "state": "wifi-low",
+        "style": "rounded",
         "template": "status-bar/network/wifi/rounded/icon.svg"
       },
       {
         "name": "wifi-not-connected-default",
         "output": "wifi-not-connected-default.svg",
+        "state": "wifi-not-connected",
+        "style": "default",
         "template": "status-bar/network/wifi-not-connected/default/icon.svg"
       },
       {
         "name": "wifi-not-connected-bold",
         "output": "wifi-not-connected-bold.svg",
+        "state": "wifi-not-connected",
+        "style": "bold",
         "template": "status-bar/network/wifi-not-connected/bold/icon.svg"
       },
       {
         "name": "wifi-not-connected-rounded",
         "output": "wifi-not-connected-rounded.svg",
+        "state": "wifi-not-connected",
+        "style": "rounded",
         "template": "status-bar/network/wifi-not-connected/rounded/icon.svg"
       },
       {
         "name": "wifi-no-internet-default",
         "output": "wifi-no-internet-default.svg",
+        "state": "wifi-no-internet",
+        "style": "default",
         "template": "status-bar/network/wifi-no-internet/default/icon.svg"
       },
       {
         "name": "wifi-no-internet-bold",
         "output": "wifi-no-internet-bold.svg",
+        "state": "wifi-no-internet",
+        "style": "bold",
         "template": "status-bar/network/wifi-no-internet/bold/icon.svg"
       },
       {
         "name": "wifi-no-internet-rounded",
         "output": "wifi-no-internet-rounded.svg",
+        "state": "wifi-no-internet",
+        "style": "rounded",
         "template": "status-bar/network/wifi-no-internet/rounded/icon.svg"
       },
       {
         "name": "ethernet-connected-default",
         "output": "ethernet-connected-default.svg",
+        "state": "ethernet-connected",
+        "style": "default",
         "template": "status-bar/network/ethernet-connected/default/icon.svg"
       },
       {
         "name": "ethernet-connected-bold",
         "output": "ethernet-connected-bold.svg",
+        "state": "ethernet-connected",
+        "style": "bold",
         "template": "status-bar/network/ethernet-connected/bold/icon.svg"
       },
       {
         "name": "ethernet-connected-rounded",
         "output": "ethernet-connected-rounded.svg",
+        "state": "ethernet-connected",
+        "style": "rounded",
         "template": "status-bar/network/ethernet-connected/bold/icon.svg"
       },
       {
         "name": "ethernet-no-internet-default",
         "output": "ethernet-no-internet-default.svg",
+        "state": "ethernet-no-internet",
+        "style": "default",
         "template": "status-bar/network/ethernet-no-internet/default/icon.svg"
       },
       {
         "name": "ethernet-not-connected-default",
         "output": "ethernet-not-connected-default.svg",
+        "state": "ethernet-not-connected",
+        "style": "default",
         "template": "status-bar/network/ethernet-not-connected/default/icon.svg"
       }
     ]

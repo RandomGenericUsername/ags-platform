@@ -6,10 +6,12 @@ import {
   iconArtifactName,
   iconByStateKey,
   iconByVariant,
+  iconStyleForSurface,
   iconVariantServes,
   resolveIconSource,
   type IconGroup,
   type IconProvider,
+  type IconSurface,
 } from "../ports/icon-source.ts"
 import { readIconGroup, readIconManifest } from "../ports/icon-manifest.ts"
 
@@ -21,37 +23,49 @@ function fixture(name: string): unknown {
 
 const manifest = readIconManifest(fixture("icon-manifest-v2.json"))
 
-function groupOf(name: string): IconGroup | null {
-  const entry = manifest.groups[name]
-  return entry === undefined ? null : readIconGroup(entry, name)
+/**
+ * A manifest-backed provider: the same decisions the real registry makes, with
+ * the artifact directory swapped for a stable prefix. `resolve` answers a FILE
+ * per (group, surface, variant) using the exported naming rule. Parameterised
+ * so the fixture scenarios and the SHIPPED manifest run through one provider.
+ */
+function providerFor(groups: Readonly<Record<string, unknown>>): IconProvider {
+  const groupOf = (name: string): IconGroup | null => {
+    const entry = groups[name]
+    return entry === undefined ? null : readIconGroup(entry, name)
+  }
+  return {
+    barMappings: (group) => {
+      const entry = groups[group] as
+        | { bar_mappings?: { states?: Record<string, string> } }
+        | undefined
+      const states = entry?.bar_mappings?.states
+      return states ? { states } : null
+    },
+    group: groupOf,
+    resolve: (group, surface, variant) => {
+      const groupData = groupOf(group)
+      if (!groupData) return null
+      const variantEntry = groupData.variants.find((entry) => entry.name === variant)
+      if (!variantEntry) return null
+      if (!iconVariantServes(groupData, variantEntry, surface)) return null
+      return {
+        kind: "file",
+        path: `/state/dotfiles/current/icons/${iconArtifactName(groupData, variantEntry, surface)}`,
+      }
+    },
+  }
 }
 
-/**
- * The fixture-backed provider: the same decisions the real registry makes, with
- * the artifact directory swapped for a stable prefix. `resolve` answers a
- * FILE per (group, surface, variant) using the exported naming rule.
- */
-const provider: IconProvider = {
-  barMappings: (group) => {
-    const entry = manifest.groups[group] as
-      | { bar_mappings?: { states?: Record<string, string> } }
-      | undefined
-    const states = entry?.bar_mappings?.states
-    return states ? { states } : null
-  },
-  group: groupOf,
-  resolve: (group, surface, variant) => {
-    const groupData = groupOf(group)
-    if (!groupData) return null
-    const variantEntry = groupData.variants.find((entry) => entry.name === variant)
-    if (!variantEntry) return null
-    if (!iconVariantServes(groupData, variantEntry, surface)) return null
-    return {
-      kind: "file",
-      path: `/state/dotfiles/current/icons/${iconArtifactName(groupData, variantEntry, surface)}`,
-    }
-  },
-}
+const provider = providerFor(manifest.groups)
+
+/** The artifact this repo ships: the v1.1.0 projection the registry imports. */
+const shipped = readIconManifest(
+  JSON.parse(
+    readFileSync(new URL("../icons.json", import.meta.url), "utf8"),
+  ),
+)
+const shippedProvider = providerFor(shipped.groups)
 
 test("one surface-aware row serves the bar and the panel", () => {
   const bar = explainIconSource(
@@ -74,6 +88,85 @@ test("one surface-aware row serves the bar and the panel", () => {
   assert.deepEqual(panel.source, {
     kind: "file",
     path: "/state/dotfiles/current/icons/volume-medium@dark-glass.svg",
+  })
+})
+
+test("bluetooth renders its rune on wallpaper and its badge on dark-glass", () => {
+  // The corpus regrouped bluetooth into ONE category with two styles and
+  // `surface_styles: {wallpaper: rune, dark-glass: badge}`. The state table is
+  // unchanged (it still names the rune rows), so the surface does the picking.
+  const ref = (surface: IconSurface) =>
+    iconByStateKey<{ key: string }>("bluetooth", surface, (s) => s.key)
+
+  const cases: readonly (readonly [string, string, string])[] = [
+    ["bluetooth-on", "bluetooth-on@wallpaper.svg", "bluetooth-on-badge@dark-glass.svg"],
+    ["bluetooth-off", "bluetooth-off@wallpaper.svg", "bluetooth-off-badge@dark-glass.svg"],
+  ]
+  for (const [key, barArtifact, panelArtifact] of cases) {
+    const bar = explainIconSource(shippedProvider, ref("wallpaper"), { key })
+    const panel = explainIconSource(shippedProvider, ref("dark-glass"), { key })
+    assert.equal(bar.ok, true, `${key} on wallpaper`)
+    assert.deepEqual(bar.source, {
+      kind: "file",
+      path: `/state/dotfiles/current/icons/${barArtifact}`,
+    })
+    assert.equal(panel.ok, true, `${key} on dark-glass`)
+    assert.deepEqual(panel.source, {
+      kind: "file",
+      path: `/state/dotfiles/current/icons/${panelArtifact}`,
+    })
+    assert.equal(panel.key, key)
+  }
+
+  const bluetooth = readIconGroup(shipped.groups["bluetooth"], "bluetooth")
+  assert.deepEqual(bluetooth.styles, ["rune", "badge"])
+  assert.equal(iconStyleForSurface(bluetooth, "wallpaper"), "rune")
+  assert.equal(iconStyleForSurface(bluetooth, "dark-glass"), "badge")
+  // A served surface the map does not mention takes the default style.
+  assert.equal(iconStyleForSurface(bluetooth, "solid"), "rune")
+
+  // A wrong surface still blanks loudly on the style-selected row.
+  const wrong = explainIconSource(
+    shippedProvider,
+    { ...ref("solid"), fallback: () => ({ kind: "name", name: "leak" }) },
+    { key: "bluetooth-on" },
+  )
+  assert.equal(wrong.ok, false)
+  if (!wrong.ok) assert.equal(wrong.reason, "wrong-surface")
+})
+
+test("a direct variant ref also takes the surface's style", () => {
+  // `iconByVariant` names a ROW; on a styled group that row's state is still
+  // rendered in the style the surface selects (same pair, different drawing).
+  const panel = explainIconSource(
+    shippedProvider,
+    iconByVariant<Record<string, never>>("bluetooth", "dark-glass", () => "bluetooth-on"),
+    {},
+  )
+  assert.equal(panel.ok, true)
+  assert.deepEqual(panel.source, {
+    kind: "file",
+    path: "/state/dotfiles/current/icons/bluetooth-on-badge@dark-glass.svg",
+  })
+})
+
+test("a styled group without surface_styles resolves styles[0]", () => {
+  // `network` declares [default, bold, rounded] but no surface map, so every
+  // surface renders the default style - the bold row is never inferred.
+  const network = readIconGroup(shipped.groups["network"], "network")
+  assert.deepEqual(network.styles, ["default", "bold", "rounded"])
+  assert.equal(network.surface_styles, undefined)
+  assert.equal(iconStyleForSurface(network, "wallpaper"), "default")
+
+  const resolution = explainIconSource(
+    shippedProvider,
+    iconByStateKey<{ key: string }>("network", "wallpaper", (s) => s.key),
+    { key: "wifi-full" },
+  )
+  assert.equal(resolution.ok, true)
+  assert.deepEqual(resolution.source, {
+    kind: "file",
+    path: "/state/dotfiles/current/icons/wifi-full-default.svg",
   })
 })
 

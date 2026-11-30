@@ -25,6 +25,8 @@ export {
   iconByStateKey,
   iconByVariant,
   iconGroupSurfaces,
+  iconRowForSurface,
+  iconStyleForSurface,
   iconVariantServes,
   resolveIconSource,
 } from "../ports/icon-source"

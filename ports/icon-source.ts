@@ -8,7 +8,10 @@
  * THE SURFACE IS PART OF THE ADDRESS. An icon is `(group, surface, state key)`:
  * the group is the glyph, the surface is WHERE it sits (`wallpaper`,
  * `dark-glass`, `solid`), and the state key resolves through the group's
- * `bar_mappings.states` table to a variant, whose artifact is
+ * `bar_mappings.states` table to a state row. When the group declares
+ * `styles`, the surface also selects WHICH drawing of that state it renders
+ * (`surface_styles[surface]`, else `styles[0]`); the row is the
+ * `(state, style)` cell, and its artifact is
  *
  *   multi-surface group (`serves` > 1): `<output stem>@<surface>.svg`
  *   single-surface group:               `<output stem>.svg`  (unchanged name)
@@ -55,6 +58,10 @@ export interface IconBarMapping {
 export interface IconVariant {
   readonly name: string
   readonly output: string
+  /** The state key this row draws; defaults to `name`. */
+  readonly state?: string
+  /** The declared style this row draws; absent in an unstyled group. */
+  readonly style?: string
   /** Per-variant surface override for art that paints its own container. */
   readonly surface?: IconSurface
 }
@@ -65,6 +72,18 @@ export interface IconGroup {
   readonly surface: IconSurface
   /** Every surface the group renders on; defaults to `[surface]`. */
   readonly serves?: readonly IconSurface[]
+  /**
+   * The declared style axis, when one drawing per state is not enough. A row
+   * is then one `(state, style)` cell; `styles[0]` is the default style.
+   */
+  readonly styles?: readonly string[]
+  /**
+   * The style a surface's bare render uses: `surface -> declared style`. A
+   * surface the map does not mention takes `styles[0]`; the map never edits
+   * `bar_mappings.states`, which still resolves a state to its default-style
+   * row.
+   */
+  readonly surface_styles?: Readonly<Partial<Record<IconSurface, string>>>
   readonly variants: readonly IconVariant[]
 }
 
@@ -144,6 +163,47 @@ export function iconGroupSurfaces(group: IconGroup): readonly IconSurface[] {
 }
 
 /**
+ * The style a surface renders for this group (dotfiles-assets v1.1.0):
+ * `surface_styles[surface]` when the map names it, else `styles[0]`;
+ * `undefined` when the group has no style axis (the row is the variant).
+ *
+ * This is the style half of the row address only: `bar_mappings.states` still
+ * maps a state key to the DEFAULT-style row, so the state is fixed before the
+ * surface picks its drawing.
+ */
+export function iconStyleForSurface(
+  group: IconGroup,
+  surface: IconSurface,
+): string | undefined {
+  const styles = group.styles
+  if (!styles || styles.length === 0) return undefined
+  return group.surface_styles?.[surface] ?? styles[0]
+}
+
+/**
+ * The row for `base`'s state in the style the surface selects. `base` is the
+ * row the state table (or a direct variant ref) named; an unstyled group
+ * returns it unchanged. A styled group has no row to invent for a `(state,
+ * style)` cell it does not draw, so a missing cell returns `undefined` and the
+ * chain treats it as an unknown variant rather than lending another style's
+ * art.
+ */
+export function iconRowForSurface(
+  group: IconGroup,
+  base: IconVariant,
+  surface: IconSurface,
+): IconVariant | undefined {
+  const style = iconStyleForSurface(group, surface)
+  if (style === undefined) return base
+  const state = base.state ?? base.name
+  return group.variants.find(
+    (entry) =>
+      (entry.state ?? entry.name) === state &&
+      (entry.style ?? "default") === style,
+  )
+}
+
+/**
  * Whether `surface` is a legal request for this variant.
  *
  * A variant without an override renders on EVERY surface the group serves (the
@@ -203,13 +263,15 @@ export type IconResolution =
  * The one resolution chain (AD-7, doc 101 §7, REQ-149):
  *
  *   key = ref.variant(state)
- *   1. variant = barMappings(group)?.states[key] ?? key
+ *   1. variant = barMappings(group)?.states[key] ?? key (the default-style row)
  *   2. group = provider.group(group); no declaration -> ref.fallback(key)
- *   3. variant must exist and must serve ref.surface (else `wrong-surface`)
- *   4. provider.resolve(group, surface, variant)
- *   5. ref.fallback(key) when the variant/art is absent (never for a
+ *   3. row = the (state, style) cell: state from that row, style =
+ *      surface_styles[surface] ?? styles[0] (no style axis -> that row)
+ *   4. row must exist and must serve ref.surface (else `wrong-surface`)
+ *   5. provider.resolve(group, surface, row.name)
+ *   6. ref.fallback(key) when the row/art is absent (never for a
  *      wrong surface)
- *   6. blank
+ *   7. blank
  *
  * A ref that emits no variant resolves to blank: there is nothing to map and
  * nothing for a fallback to fall back TO.
@@ -232,7 +294,17 @@ export function explainIconSource<S>(
       : { ok: false, source: null, reason: "group-unknown", key }
   }
 
-  const variant = group.variants.find((entry) => entry.name === variantName)
+  const base = group.variants.find((entry) => entry.name === variantName)
+  if (!base) {
+    const fallback = ref.fallback?.(key) ?? null
+    return fallback
+      ? { ok: true, source: fallback, key }
+      : { ok: false, source: null, reason: "variant-unknown", key }
+  }
+
+  // The state table fixed the state; the surface selects the style. A missing
+  // (state, style) cell is an unknown row, never another style's art.
+  const variant = iconRowForSurface(group, base, ref.surface)
   if (!variant) {
     const fallback = ref.fallback?.(key) ?? null
     return fallback
