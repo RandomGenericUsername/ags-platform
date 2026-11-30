@@ -2,7 +2,7 @@
 id: BUG-003
 title: "Bundled icons.json is the stale v1.1.0 projection, so new surfaces blank"
 kind: bug
-status: in-progress
+status: done
 lane: 2
 severity: high
 links:
@@ -120,7 +120,26 @@ This release needs `ags-platform: v1.4.1`; the corpus it projects needs
 bar copy was edited here; the bar's committed `icons.json` must be refreshed to
 the byte-identical sha256 reported below.
 
+## Commits
+
+| Commit | Subject |
+| --- | --- |
+| `8e7cd6e` | `tickets: file BUG-003 stale icon manifest projection` |
+| `8f8b946` | `fix(BUG-003): refresh the bundled icons.json to dotfiles-assets v1.2.0` |
+| this closeout commit | `docs(BUG-003): document the v1.2.0 manifest refresh and v1.4.1` |
+
+## Artifact identity
+
+The bar (and every other consumer) bundles this file as its pre-converge
+fallback; its committed copy must byte-match:
+
+```text
+sha256  4f58b9855cada5881560d645de78be6a33202670211b2b9614ca3d9f35a7a194  icons.json
+bytes   32514
+```
+
 ## Status
 
-In progress on `ticket/BUG-003-stale-icon-manifest-projection`, worktree
-`.worktrees/BUG-003/`, base `6201166` (main, `v1.4.0`).
+Complete on `ticket/BUG-003-stale-icon-manifest-projection`, worktree
+`.worktrees/BUG-003/`, base `6201166` (main, `v1.4.0`). Closeout commit tagged
+`v1.4.1` and merged fast-forward to `main`. No other-repo edit and no pin edit.

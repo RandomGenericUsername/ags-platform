@@ -54,8 +54,10 @@ notifications. The platform depends on `contracts`; it never depends on an app.
 
 ## Releases
 
-Current release: **`v1.4.0`** — per-surface icon styles (`surface_styles` ->
-`(state, style)` row, `dotfiles-assets v1.1.0`; the surface-aware icon chain,
+Current release: **`v1.4.1`** — the bundled `icons.json` fallback refreshed to
+`dotfiles-assets v1.2.0` (`brightness` and the three media groups declare
+`serves: [wallpaper, dark-glass]`; per-surface icon styles (`surface_styles` ->
+`(state, style)` row) landed in `v1.4.0`; the surface-aware icon chain,
 `IconRef.surface`, `(group, surface, state key)` resolution,
 `<stem>@<surface>.svg` naming and the `schema_major 2` manifest gate landed in
 `v1.3.0`; `v1.2.0` was the sound-panel manifest refresh; see

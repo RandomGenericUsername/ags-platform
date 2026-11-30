@@ -9,6 +9,34 @@ and `v0.2.0`); consumers pin the tag, not the manifest field.
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-11-29
+
+Correctness release: the bundled `icons.json` fallback is refreshed to the
+`dotfiles-assets v1.2.0` corpus. `schemaVersion` stays `2`; no API change.
+Ticket: [`BUG-003`](./tickets/BUG-003-stale-icon-manifest-projection/ticket.md).
+
+### Fixed
+
+- **`icons.json` regenerated from `dotfiles-assets v1.2.0`**: `brightness`,
+  `media-controls`, `media-transport` and `media-transport-panel` now declare
+  `serves: [wallpaper, dark-glass]` (their real paint surfaces), and the two
+  `bluetooth` badge rows drop their per-row `dark-glass` override (the badge row
+  is served on every group surface; `surface_styles` selects the drawing). The
+  projection and byte format are unchanged
+  (`json.dumps(indent=2, sort_keys=True)` + newline): 23 groups / 132 rows.
+- The bundled manifest is the pre-converge fallback before the runtime-emitted
+  manifest exists. With the stale `v1.1.0` projection, a `brightness` ref on
+  `dark-glass` and every media ref on `wallpaper` blanked with `wrong-surface`.
+  Both surfaces now resolve to `<stem>@<surface>.svg`; every previously-valid
+  resolution still resolves, and `solid` still blanks.
+
+### Downstream
+
+- Consumers re-pin `ags-platform` to `v1.4.1`; the bar's committed `icons.json`
+  copy must be refreshed to the byte-identical artifact (sha256 in the ticket).
+- The corpus pin must be `dotfiles-assets: v1.2.0`, and the runtime producer
+  must carry `serves` (and stop narrowing the bluetooth badge rows).
+
 ## [1.4.0] - 2026-11-29
 
 Per-surface icon styles for the `dotfiles-assets v1.1.0` corpus. `schemaVersion`
