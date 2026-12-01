@@ -9,6 +9,48 @@ and `v0.2.0`); consumers pin the tag, not the manifest field.
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-01
+
+Corrective release: a consumer category may declare its surface explicitly.
+`context` and `surface` are orthogonal — the surface is WHERE the glyph is
+painted (a property of the container); the context only supplies a default.
+Ticket: [`BUG-005`](./tickets/BUG-005-consumer-category-surface-override/ticket.md).
+
+### Fixed
+
+- **`IconConsumerCategory` gains optional `surface?: IconSurface`.** The
+  resolved surface is `category.surface ?? ICON_SURFACE_FOR_CONTEXT[context]`
+  and that one value drives the declaration-level `surfaces` union cross-check,
+  `lintIconConsumer` and `iconConsumerAllows`. The corpus's solid `ui` group
+  (clipboard/wallpaper-selector windows) and dark-glass `wallpaper-progress`
+  (notifications window) are now both expressible; the clipboard declaration is
+  no longer rejected.
+- The reader refuses an explicit surface that is not one of
+  `wallpaper`/`dark-glass`/`solid`, or that the declaration's `surfaces` does
+  not list (the same resolved-surface check).
+
+### Added
+
+- `iconConsumerCategorySurface(category)` — the resolved-surface helper, exported
+  from `ports/icon-consumers.ts`, `index.ts` and the root package.
+
+### Tests
+
+- A `window` category whose group serves only `solid` fails with the default
+  map (`dark-glass`) and passes with `surface: "solid"`; the `overlay` default
+  still resolves to `solid`; the `surfaces` union and phantom checks use the
+  resolved values; a bad explicit surface is refused; the bar/panel declaration
+  (no `surface`) is unchanged.
+
+### Why (evidence)
+
+- The corpus's `ui` group is `surface: solid` and is painted by
+  `ags-clipboard/ui/ItemCard.tsx:54-59` and
+  `ags-wallpaper-selector/ui/OverlayWindow.tsx:101`; `wallpaper-progress` is
+  `dark-glass` and is painted by `ags-notifications/ui/NotificationsWindow.tsx:94-412`.
+  A single context→surface map cannot express both, and the old reader refused
+  the clipboard declaration outright (`node /tmp/opencode/bug005/repro.ts`).
+
 ## [1.8.0] - 2026-12-01
 
 Additive release: the runtime icon source. Every app resolves through the LIVE

@@ -99,34 +99,40 @@ A declaration is versioned `1` and JSON/YAML-serialisable:
 {
   "version": 1,
   "id": "bar",
-  "surfaces": ["wallpaper", "dark-glass"],
-  "groups": ["battery", "volume", "settings-panel"],
+  "surfaces": ["wallpaper", "dark-glass", "solid"],
+  "groups": ["battery", "volume", "settings-panel", "ui"],
   "categories": [
     { "label": "Bar", "context": "bar", "groups": ["battery", "volume"] },
     { "label": "Panels", "context": "panel",
-      "opens_from": ["settings"], "groups": ["settings-panel"] }
+      "opens_from": ["settings"], "groups": ["settings-panel"] },
+    { "label": "Clipboard window", "context": "window", "surface": "solid",
+      "groups": ["ui"] }
   ]
 }
 ```
 
-- `context` is the ONE owner of a category's surface. `ICON_SURFACE_FOR_CONTEXT`
-  is the data link from a skin surface role to the icon surface whose ink is
-  baked into the artifact: `window`/`panel`/`card`/`cell`/`control`/`pill` ->
-  `dark-glass`, `overlay` -> `solid`, and the un-painted `bar` context ->
-  `wallpaper`.
+- The surface is WHERE the glyph sits; `context` only supplies a default.
+  `ICON_SURFACE_FOR_CONTEXT` maps a context to the usual icon surface
+  (`window`/`panel`/`card`/`cell`/`control`/`pill` -> `dark-glass`, `overlay` ->
+  `solid`, the un-painted `bar` -> `wallpaper`), but the two are orthogonal: the
+  corpus's `ui` group is `solid` and is painted inside windows, while
+  `wallpaper-progress` is `dark-glass` in the same kind of window. A category
+  may declare `surface` explicitly; the resolved surface is
+  `category.surface ?? ICON_SURFACE_FOR_CONTEXT[category.context]`. Declare
+  `surface` when the container is not the default paint.
 - `groups` is the flat, complete list: every category group must be in it and
   every flat group must be claimed by a category. `surfaces` is the union of the
-  category surfaces. `opens_from` is a non-empty control-id list and is legal
-  only on a non-`bar` context.
+  RESOLVED category surfaces. `opens_from` is a non-empty control-id list and is
+  legal only on a non-`bar` context.
 - `readIconConsumerDeclaration` validates one file. A tool that reads N files
   reads a list document `{ "version": 1, "consumers": [ … ] }` with
   `readIconConsumerList`, which applies the same rules and refuses a duplicate
   id.
 - The surface lint (`lintIconConsumer` / `lintIconConsumers` /
   `assertIconConsumers`) refuses a category group the manifest does not declare,
-  and a group that does not serve the category's derived surface: a
+  and a group that does not serve the category's RESOLVED surface: a
   wallpaper-only group in a `panel` (`dark-glass`) category fails, and so does a
-  dark-glass-only group in a `bar` (`wallpaper`) category.
+  dark-glass-only group in a `window` category that declares `surface: "solid"`.
 - `iconConsumerAllows(declaration, group, surface)` answers a call-site check
   from data. Import all of this from `ags-platform` (or
   `ags-platform/ports/icon-consumers`); the icon registry does not read it.
@@ -229,7 +235,12 @@ openers the workbench nests. It is not part of `icons.json`.
 
 ## Releases
 
-Current release: **`v1.8.0`** — the runtime icon source: every app resolves
+Current release: **`v1.8.1`** — a consumer category may declare its surface
+explicitly: `category.surface ?? ICON_SURFACE_FOR_CONTEXT[context]` is the one
+resolved value the `surfaces` cross-check, the per-category lint and
+`iconConsumerAllows` use, so a solid `ui` group in a window (clipboard) and a
+dark-glass `wallpaper-progress` in a window (notifications) both declare
+honestly (BUG-005). `v1.8.0` was the runtime icon source: every app resolves
 through the LIVE manifest at `$XDG_STATE_HOME/dotfiles/current/icons/icons.json`
 (`runtimeIconProvider` / `runtimeResolveIcon` / `runtimeResolveVariant`), with
 the bundled projection gated as the fallback, and the pure
