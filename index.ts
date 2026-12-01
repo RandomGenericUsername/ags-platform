@@ -112,6 +112,7 @@ export {
   SKIN_SURFACE_ROLES,
   assertIconConsumers,
   iconConsumerAllows,
+  iconConsumerCategorySurface,
   iconSurfaceForContext,
   isIconContext,
   lintIconConsumer,

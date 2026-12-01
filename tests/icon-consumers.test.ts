@@ -8,6 +8,7 @@ import {
   SKIN_SURFACE_ROLES,
   assertIconConsumers,
   iconConsumerAllows,
+  iconConsumerCategorySurface,
   iconSurfaceForContext,
   isIconContext,
   lintIconConsumer,
@@ -23,6 +24,10 @@ const WALLPAPER_ONLY: IconGroup = {
 }
 const DARK_GLASS_ONLY: IconGroup = {
   surface: "dark-glass",
+  variants: [{ name: "x", output: "x.svg" }],
+}
+const SOLID_ONLY: IconGroup = {
+  surface: "solid",
   variants: [{ name: "x", output: "x.svg" }],
 }
 const BOTH: IconGroup = {
@@ -330,6 +335,171 @@ test("opens_from is a non-empty control-id list on a non-bar context", () => {
       ),
     /category "Panels" "opens_from" lists "settings" twice/,
   )
+})
+
+test("a category may override the context's default surface", () => {
+  // The corpus's `ui` group is solid and is painted inside a window. The
+  // context default (window -> dark-glass) cannot express that.
+  const base = {
+    version: 1,
+    id: "clipboard",
+    groups: ["ui"],
+    categories: [
+      { label: "Clipboard window", context: "window", groups: ["ui"] },
+    ],
+  }
+
+  // Without an override the category resolves to dark-glass; the solid-only
+  // group fails the lint (and a surfaces:["solid"] declaration is refused).
+  const defaulted = readIconConsumerDeclaration(
+    { ...base, surfaces: ["dark-glass"] },
+    "clipboard",
+  )
+  assert.equal(defaulted.categories[0]?.surface, undefined)
+  assert.equal(
+    iconConsumerCategorySurface(defaulted.categories[0]!),
+    "dark-glass",
+  )
+  const [issue] = lintIconConsumer(defaulted, groupLookup({ ui: SOLID_ONLY }))
+  assert.match(
+    issue?.message ?? "",
+    /category "Clipboard window" is a "window" \(icon surface "dark-glass"\) but group "ui" serves \[solid\]/,
+  )
+  assert.throws(
+    () =>
+      readIconConsumerDeclaration(
+        { ...base, surfaces: ["solid"] },
+        "clipboard",
+      ),
+    /category "Clipboard window" is a "window" category \(icon surface "dark-glass"\), which the consumer's "surfaces" \[solid\] does not declare/,
+  )
+
+  // The explicit surface wins, and the same declaration lints clean.
+  const overridden = readIconConsumerDeclaration(
+    {
+      ...base,
+      surfaces: ["solid"],
+      categories: [
+        {
+          label: "Clipboard window",
+          context: "window",
+          surface: "solid",
+          groups: ["ui"],
+        },
+      ],
+    },
+    "clipboard",
+  )
+  assert.deepEqual(overridden.categories[0], {
+    label: "Clipboard window",
+    context: "window",
+    surface: "solid",
+    groups: ["ui"],
+  })
+  assert.equal(
+    iconConsumerCategorySurface(overridden.categories[0]!),
+    "solid",
+  )
+  assert.deepEqual(lintIconConsumer(overridden, groupLookup({ ui: SOLID_ONLY })), [])
+  assert.equal(iconConsumerAllows(overridden, "ui", "solid"), true)
+  assert.equal(iconConsumerAllows(overridden, "ui", "dark-glass"), false)
+})
+
+test("the overlay default still resolves to solid", () => {
+  const session = readIconConsumerDeclaration(
+    {
+      version: 1,
+      id: "session",
+      surfaces: ["solid"],
+      groups: ["power-menu"],
+      categories: [
+        { label: "Overlay", context: "overlay", groups: ["power-menu"] },
+      ],
+    },
+    "session",
+  )
+  assert.equal(session.categories[0]?.surface, undefined)
+  assert.equal(iconConsumerCategorySurface(session.categories[0]!), "solid")
+  assert.deepEqual(
+    lintIconConsumer(session, groupLookup({ "power-menu": SOLID_ONLY })),
+    [],
+  )
+})
+
+test("the surfaces union uses the resolved category surfaces", () => {
+  const mixed = {
+    version: 1,
+    id: "bar",
+    surfaces: ["wallpaper", "solid"],
+    groups: ["battery", "ui"],
+    categories: [
+      { label: "Bar", context: "bar", groups: ["battery"] },
+      {
+        label: "Clipboard window",
+        context: "window",
+        surface: "solid",
+        groups: ["ui"],
+      },
+    ],
+  }
+  const parsed = readIconConsumerDeclaration(mixed, "bar")
+  assert.deepEqual(
+    lintIconConsumer(
+      parsed,
+      groupLookup({ battery: BOTH, ui: SOLID_ONLY }),
+    ),
+    [],
+  )
+
+  // Removing the override makes the solid surface phantom; declaring only
+  // dark-glass for the window category makes the resolved union mismatch.
+  assert.throws(
+    () =>
+      readIconConsumerDeclaration(
+        {
+          ...mixed,
+          groups: ["battery"],
+          categories: [{ label: "Bar", context: "bar", groups: ["battery"] }],
+        },
+        "bar",
+      ),
+    /"surfaces" declares solid but no category paints it/,
+  )
+  assert.throws(
+    () =>
+      readIconConsumerDeclaration(
+        { ...mixed, surfaces: ["wallpaper"] },
+        "bar",
+      ),
+    /category "Clipboard window" is a "window" category \(icon surface "solid"\), which the consumer's "surfaces" \[wallpaper\] does not declare/,
+  )
+})
+
+test("an explicit category surface must be an icon surface", () => {
+  assert.throws(
+    () =>
+      readIconConsumerDeclaration(
+        declaration({
+          surfaces: ["wallpaper"],
+          categories: [
+            {
+              label: "Bar",
+              context: "bar",
+              surface: "card",
+              groups: ["battery", "volume"],
+            },
+          ],
+        }),
+        "bar",
+      ),
+    /category "Bar" surface is "card", not one of wallpaper, dark-glass, solid/,
+  )
+})
+
+test("the bar declaration without a surface still uses wallpaper", () => {
+  const bar = readIconConsumerDeclaration(declaration(), "bar")
+  assert.equal(bar.categories[0]?.surface, undefined)
+  assert.equal(iconConsumerCategorySurface(bar.categories[0]!), "wallpaper")
 })
 
 test("the surface lint passes a declaration whose groups serve every category", () => {

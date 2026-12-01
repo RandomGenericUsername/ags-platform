@@ -30,7 +30,9 @@
  *     "categories": [
  *       { "label": "Bar", "context": "bar", "groups": ["battery", …] },
  *       { "label": "Panels", "context": "panel", "opens_from": ["settings"],
- *         "groups": ["settings-panel", …] }
+ *         "groups": ["settings-panel", …] },
+ *       { "label": "Clipboard window", "context": "window", "surface": "solid",
+ *         "groups": ["ui"] }
  *     ]
  *   }
  *
@@ -42,12 +44,21 @@
  * refuses a duplicate consumer id; `lintIconConsumers` accepts the list or a
  * by-id map.
  *
- * `context` is the surface role the category is painted in, not a second place
- * to say `surface`: `ICON_SURFACE_FOR_CONTEXT` is the ONE mapping from a skin
- * surface role to the icon surface whose ink is baked into the artifact. That
- * is what makes the per-category lint honest — a group in a `panel` category
- * must declare `dark-glass` in its `serves`, and a `bar` category must use
- * `wallpaper`, because those are the surfaces the contexts resolve to.
+ * `context` names WHAT KIND OF SLOT the category is (bar, window, panel, card,
+ * cell, control, pill, overlay). It only supplies a DEFAULT surface:
+ * `ICON_SURFACE_FOR_CONTEXT` maps a context to the icon surface whose ink is
+ * usually baked into the artifact. The surface is WHERE the glyph is painted, a
+ * property of the container, and the two are orthogonal: the corpus's `ui`
+ * group is `solid` and is painted inside windows, while `wallpaper-progress` is
+ * `dark-glass` in the same kind of window. A category may therefore declare
+ * `surface` explicitly; the resolved surface is
+ *
+ *   category.surface ?? ICON_SURFACE_FOR_CONTEXT[category.context]
+ *
+ * and that ONE value drives the union cross-check and the per-category lint: a
+ * group in a category must declare the resolved surface in its `serves` (a
+ * `panel` defaults to `dark-glass`, a `bar` to `wallpaper`, unless overridden).
+ * Declare `surface` when the container is not the default paint.
  *
  * `opens_from` names the consumer-local control ids that open a panel/overlay
  * category. It is metadata for the workbench tree (and a guard: only a
@@ -56,8 +67,9 @@
  *
  * The flat `groups` list and the category union are cross-checked, and every
  * category group must be declared by the manifest and serve the category's
- * surface. One owner per fact: the declaration `id` is the consumer's identity,
- * the surface is the context, and the usage is the category.
+ * RESOLVED surface. One owner per fact: the declaration `id` is the consumer's
+ * identity, the resolved category surface is where the glyph sits, and the
+ * usage is the category.
  *
  * PURE: no `gi://*`, no `ags/*`.
  */
@@ -104,8 +116,9 @@ export const SKIN_SURFACE_ROLES = [
 export type SkinSurfaceRole = (typeof SKIN_SURFACE_ROLES)[number]
 
 /**
- * THE surface contract link: the icon surface whose ink is correct for a
- * context.
+ * THE surface contract link: the DEFAULT icon surface whose ink is correct for
+ * a context. A category can override it with an explicit `surface` when its
+ * container paints a different surface (see `iconConsumerCategorySurface`).
  *
  * - `bar` -> `wallpaper`: the band is transparent over the wallpaper, so the
  *   runtime computes max-contrast ink against the wallpaper band.
@@ -134,7 +147,7 @@ export function isIconContext(value: unknown): value is IconContext {
   )
 }
 
-/** The icon surface a context paints: the one derivation (no per-category surface). */
+/** The DEFAULT icon surface a context paints; a category may override it. */
 export function iconSurfaceForContext(context: IconContext): IconSurface {
   return ICON_SURFACE_FOR_CONTEXT[context]
 }
@@ -143,8 +156,15 @@ export function iconSurfaceForContext(context: IconContext): IconSurface {
 export interface IconConsumerCategory {
   /** Human label ("Bar", "Settings panel", …); unique per consumer. */
   readonly label: string
-  /** The surface role the category is painted in; selects the icon surface. */
+  /** The kind of slot the category is; supplies the default surface. */
   readonly context: IconContext
+  /**
+   * The icon surface WHERE the glyph is painted. Optional: the context's
+   * default (`ICON_SURFACE_FOR_CONTEXT`) applies when omitted. Declare it when
+   * the container is not the default paint (e.g. the solid `ui` group in a
+   * window).
+   */
+  readonly surface?: IconSurface
   /** The manifest groups this category paints. */
   readonly groups: readonly string[]
   /**
@@ -154,13 +174,24 @@ export interface IconConsumerCategory {
   readonly opens_from?: readonly string[]
 }
 
+/**
+ * The surface a category is painted on: its explicit `surface` when declared,
+ * else the context default. This is the ONE resolved value the reader's
+ * cross-checks, the lint and `iconConsumerAllows` use.
+ */
+export function iconConsumerCategorySurface(
+  category: Pick<IconConsumerCategory, "context" | "surface">,
+): IconSurface {
+  return category.surface ?? iconSurfaceForContext(category.context)
+}
+
 /** One app's complete icon-usage declaration. */
 export interface IconConsumerDeclaration {
   /** The declaration version (`1`). */
   readonly version: typeof ICON_CONSUMER_VERSION
   /** The consumer's own identity; a list document must not repeat it. */
   readonly id: string
-  /** Every surface the consumer paints (the union of its category surfaces). */
+  /** Every surface the consumer paints (the union of its RESOLVED category surfaces). */
   readonly surfaces: readonly IconSurface[]
   /** Every group the consumer paints across all categories (the flat union). */
   readonly groups: readonly string[]
@@ -288,6 +319,14 @@ function readCategory(
     )
   }
 
+  const surface = value.surface
+  if (surface !== undefined && !isIconSurface(surface)) {
+    throw new IconConsumerError(
+      `consumer "${consumer}": category ${JSON.stringify(label)} surface is ${JSON.stringify(surface)}, not one of ${ICON_SURFACES.join(", ")}`,
+      consumer,
+    )
+  }
+
   const groups = readStringList(
     value.groups,
     `consumer "${consumer}": category ${JSON.stringify(label)} "groups"`,
@@ -312,6 +351,7 @@ function readCategory(
   return {
     label,
     context,
+    ...(surface === undefined ? {} : { surface }),
     groups,
     ...(opensFrom === undefined ? {} : { opens_from: opensFrom }),
   }
@@ -386,7 +426,7 @@ export function readIconConsumerDeclaration(
   const claimed = new Set<string>()
   const usedSurfaces = new Set<IconSurface>()
   for (const category of categories) {
-    const surface = iconSurfaceForContext(category.context)
+    const surface = iconConsumerCategorySurface(category)
     usedSurfaces.add(surface)
 
     for (const group of category.groups) {
@@ -513,7 +553,8 @@ function lookupGroup(
 
 /**
  * The surface lint: every group a category paints must be a declared manifest
- * group that serves the category's derived surface.
+ * group that serves the category's resolved surface (explicit `surface` wins
+ * over the context default).
  *
  * A wallpaper-only group in a `panel` category is the panel-context failure
  * this exists to catch: the runtime would bake wallpaper ink and the panel
@@ -526,7 +567,7 @@ export function lintIconConsumer(
 ): readonly IconConsumerIssue[] {
   const issues: IconConsumerIssue[] = []
   for (const category of declaration.categories) {
-    const surface = iconSurfaceForContext(category.context)
+    const surface = iconConsumerCategorySurface(category)
     for (const group of category.groups) {
       const entry = lookupGroup(groups, group)
       if (entry === undefined) {
@@ -605,7 +646,7 @@ export function iconConsumerAllows(
 ): boolean {
   return declaration.categories.some(
     (category) =>
-      iconSurfaceForContext(category.context) === surface &&
+      iconConsumerCategorySurface(category) === surface &&
       category.groups.includes(group),
   )
 }
