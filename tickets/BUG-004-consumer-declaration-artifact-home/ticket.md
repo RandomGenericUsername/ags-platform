@@ -2,7 +2,7 @@
 id: BUG-004
 title: "Consumer declarations in icons.json couple app-owned data to the platform byte-equality gate"
 kind: bug
-status: in-progress
+status: done
 lane: 2
 severity: high
 links:
@@ -74,21 +74,81 @@ HOME is wrong.
 
 ## Acceptance
 
-- [ ] `ports/icon-consumers.ts` keeps the declaration shape/validation/lint and
+- [x] `ports/icon-consumers.ts` keeps the declaration shape/validation/lint and
   adds `readIconConsumerList` (N declarations, duplicate ids refused).
-- [ ] `ports/icon-manifest.ts`, `adapters/icon-registry.ts`, `icons.json`,
+- [x] `ports/icon-manifest.ts`, `adapters/icon-registry.ts`, `icons.json`,
   `index.ts` manifest exports and the v2 gate tests are restored to the
   `v1.6.0` behaviour; `icons.json` sha256 equals `v1.6.0`'s.
-- [ ] Tests cover the standalone list, keep every declaration/lint refusal, the
+- [x] Tests cover the standalone list, keep every declaration/lint refusal, the
   `v3 is rejected: this consumer implements schema_major 2` gate, and the
   shipped corpus projection.
-- [ ] `make test exports typecheck-tests typecheck` green.
-- [ ] Commit, annotated `v1.7.1` (never move `v1.7.0`), merge/push.
+- [x] `make test exports typecheck-tests typecheck` green.
+- [x] Commit, annotated `v1.7.1` (never move `v1.7.0`), merge/push.
 
 ## Evidence / verify
 
-Filled at closeout.
+Run from `.worktrees/BUG-004/`, branch
+`ticket/BUG-004-consumer-declaration-artifact-home`, base `c7910af` (main,
+`v1.7.0`).
+
+| Claim | Command | Result |
+| --- | --- | --- |
+| `icons.json` is byte-identical to `v1.6.0` | `sha256sum icons.json; git show v1.6.0:icons.json \| sha256sum` | both `4f58b9855cada5881560d645de78be6a33202670211b2b9614ca3d9f35a7a194` |
+| No consumers section; schema 2 | `node -e 'const m=require("./icons.json"); console.log(m.schemaVersion, !!m.consumers)'` | `2 false` |
+| Full pure suite | `make test` | `tests 211 / pass 211 / fail 0`, exit 0 |
+| Package/export gate | `make exports` | `tests 2 / pass 2 / fail 0`, exit 0 |
+| Pure test typecheck | `make typecheck-tests` | `OK: 0 errors in the pure test suite`, exit 0 |
+| Local desktop typecheck | `make typecheck` | `OK: 0 errors in the ags-platform tree`; 7 tolerated `/usr/share/ags/js` errors, exit 0 |
+| v2 gate restored | `node --test tests/icon-manifest.test.ts` | 13 pass / 0 fail: v2 accepted; v1/version-less/future rejected; **`a schema_major 3 manifest is rejected: this consumer implements schema_major 2`**; shipped `icons.json` is the `schema_major 2` projection with no `consumers` key |
+| Tool-side declaration contract | `node --test tests/icon-consumers.test.ts` | 18 pass / 0 fail: shape/refusals, the surface map, the wallpaper-group-in-`panel` lint failure, `readIconConsumerList` aggregate/duplicate-id refusals, list lint |
+| Aggregate + lint prototype | `node /tmp/opencode/bug004/evidence.ts` | `manifest schemaVersion: 2`; `icons.json has consumers: false`; `list ids: bar, capture-tool`; `list lint issues: 0`; contexts map; `bad lint: consumer "broken": category "Panels" is a "panel" (icon surface "dark-glass") but group "btop" serves [wallpaper]` |
+
+## Fix
+
+- `ports/icon-consumers.ts` stays the declaration contract; `readIconConsumerList`
+  is added for N declaration files, and `lintIconConsumers` /
+  `assertIconConsumers` accept a list or a by-id map.
+- `ports/icon-manifest.ts`, `adapters/icon-registry.ts`, `icons.json`,
+  `tests/icon-manifest.test.ts` and `tests/icon-source.test.ts` are restored to
+  `v1.6.0`; the v3 fixture is deleted.
+- `index.ts` exports the consumers module symbols (and the new list reader) but
+  no registry consumer accessors (the registry has none).
+- README/CHANGELOG/REQ-152 record the correction; the `v1.7.0` entry is marked
+  superseded, not rewritten.
+
+## Commits
+
+| Commit | Subject |
+| --- | --- |
+| `350ab83` | `tickets: file BUG-004 consumer declaration artifact home` |
+| this closeout commit | `fix(BUG-004): make consumer declarations a tool-side artifact` (tagged `v1.7.1`) |
+
+## Pin values (reported, not edited)
+
+`dotfiles-v3/dotfiles/provisioning/program-tuple.yaml` at closeout:
+
+```text
+ags-platform: v1.6.0   (this slice needs v1.7.1)
+contracts: v0.14.0
+dotfiles-assets: v1.2.1
+```
+
+No composition file was edited.
 
 ## Deviations
 
-Recorded at closeout.
+- The list document uses the declaration contract's `version: 1` for both the
+  document and its entries (one version line per fact family); there is no
+  separate list version to drift.
+- `readIconConsumerDeclaration(value, id?)` keeps the optional expected id for
+  tools that know it from a file name; a plain declaration file passes nothing.
+- The registry has no consumer accessors at all (not even read-only): the icon
+  registry is app-facing and never reads declarations. Tools import
+  `ags-platform/ports/icon-consumers` directly.
+
+## Status
+
+Complete on `ticket/BUG-004-consumer-declaration-artifact-home`, worktree
+`.worktrees/BUG-004/`, base `c7910af` (main, `v1.7.0`). Annotated `v1.7.1`
+tagged on the closeout commit and merged fast-forward to `main`; `v1.7.0` is
+never moved. No other-repo edit and no pin edit.

@@ -9,7 +9,70 @@ and `v0.2.0`); consumers pin the tag, not the manifest field.
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-01
+
+Corrective release: consumer icon-usage declarations are a **tool-side
+artifact**, not part of `icons.json`. `v1.7.0` is superseded within the same
+day; its tag and history stay as published. Ticket:
+[`BUG-004`](./tickets/BUG-004-consumer-declaration-artifact-home/ticket.md).
+
+### Fixed
+
+- **`icons.json` restored byte-for-byte to the `v1.6.0` bytes**: the
+  `schema_major 2` corpus projection, no `consumers` section
+  (`sha256 4f58b9855cada5881560d645de78be6a33202670211b2b9614ca3d9f35a7a194`).
+  `icons.json` has one producer and the engine enforces app/platform byte
+  equality (AD-37), so app-owned declarations cannot live there.
+- **The manifest gate is back to `v1.6.0`**: `ICON_MANIFEST_SCHEMA_VERSION = 2`,
+  no `consumers` field or reader; a `schemaVersion: 3` manifest is rejected as a
+  future version (`this consumer implements schema_major 2`).
+- **The registry is back to its app-facing surface**: `getConsumers`,
+  `getConsumer`, `hasConsumer`, `consumerAllows` and the import-time consumer
+  lint are removed; the icon registry never reads a consumer declaration.
+- **Tests**: the v3 fixture is deleted; the v2 gate tests and the shipped corpus
+  projection test are restored; a dedicated
+  `v3 is rejected: this consumer implements schema_major 2` test is added.
+
+### Changed
+
+- **`ports/icon-consumers.ts` is a standalone tool-side contract**: one consumer
+  per declaration file (e.g. `icon-consumers.yaml` beside the consumer) plus a
+  list document `{ "version": 1, "consumers": [ … ] }` read by
+  `readIconConsumerList`. `lintIconConsumers` / `assertIconConsumers` accept
+  either the by-id map or the list. The declaration shape (`version`/`id`/
+  `surfaces`/`groups`/`categories`/`opens_from`), `ICON_SURFACE_FOR_CONTEXT`,
+  the surface mapping and the per-category lint are unchanged from `v1.7.0`.
+
+### Why (evidence)
+
+- The engine asserts an app tag's `icons.json` byte-equals the pinned platform
+  artifact:
+  `dotfiles-v3/.dev/dotfiles-provision-v0.1.120/ansible/roles/ags_apps_units/tasks/_verify_unit.yml:65-76`
+  and `roles/verify/tasks/_verify_standalone.yml:133-146` (AD-37). A declaration
+  change in an app would break that gate until the platform vendored the bytes
+  and released — a circular app→platform coupling.
+- The bundled `icons.json` copies have no corpus-parity gate (`BUG-003` is the
+  recorded consequence), so the platform cannot know an app's declarations.
+- Consumers are read only by tooling (the icon workbench and engine gates), not
+  by the app-facing resolution chain; the app bundle would carry data no app
+  reads.
+
+### Downstream (reported, not edited)
+
+- **App repos** keep their declaration beside themselves (one
+  `icon-consumers.yaml` per consumer); it never enters their `icons.json`.
+- **`ags-icme` / engine gates** read and aggregate declarations with
+  `readIconConsumerDeclaration` / `readIconConsumerList`, then lint with
+  `lintIconConsumer` / `lintIconConsumers` against the manifest groups.
+- **No runtime projection**: `schemaVersion` stays `2`; the runtime does not
+  stamp a `consumers` section.
+
 ## [1.7.0] - 2026-12-01
+
+> **Superseded by `v1.7.1`.** The declaration shape, surface map and lint are
+> kept; the `icons.json.consumers` / `schemaVersion: 3` half was the wrong home
+> (AD-37 byte equality) and was reverted in `BUG-004`. This entry is the honest
+> record of what `v1.7.0` shipped.
 
 Additive release: consumer icon-usage declarations. The platform now publishes
 WHO paints which corpus group on which surface, so the runtime, the apps and the

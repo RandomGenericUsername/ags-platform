@@ -37,22 +37,28 @@ the artifact name mechanically:
 | multi-surface (`serves` > 1) | `<output stem>@<surface>.svg` |
 | single-surface | `<output stem>.svg` (unchanged; wlogout's CSS never moves) |
 
-The registry reads `icons.json`, the `schema_major 3` projection of the
-`dotfiles-assets` icon corpus plus the consumer declarations, and gates it:
-`ICON_MANIFEST_SCHEMA_VERSION` is `3`; `schemaVersion` and `consumers` are both
-reserved top-level keys (never groups); a `schemaVersion: 2` (no consumer
-declarations), `1` (no surface declarations), version-less or future manifest
-throws `IconManifestError` at import instead of being half-read. A wrong-surface
+The registry reads `icons.json`, the `schema_major 2` projection of the
+`dotfiles-assets` icon corpus, and gates it: `ICON_MANIFEST_SCHEMA_VERSION` is
+`2`, and a `schemaVersion: 1` (or version-less) manifest throws
+`IconManifestError` at import instead of being half-read. A wrong-surface
 request (`wallpaper` asked of a group that serves only `dark-glass`) resolves to
 a blank with reason `wrong-surface` and `resolveIcon` warns; it never paints
 another surface's artifact and never uses the ref fallback. `explainIconSource`
 returns the full outcome (`ok`, `source`, `reason`, `key`) when a caller needs to
 know WHY nothing was drawn.
 
-### Consumer declarations (REQ-152)
+### Consumer declarations (tool-side, REQ-152)
 
-`icons.json.consumers` declares WHO paints which group on which surface, once
-per app. A declaration is versioned `1` and JSON/YAML-serialisable:
+Consumer icon-usage declarations say WHO paints which group on which surface,
+once per app. They are a **tool-side artifact, not part of `icons.json`**. The
+engine enforces that an app tag's `icons.json` byte-equals the pinned platform
+artifact (AD-37, `ags_apps_units` / `verify`), so app-owned declarations there
+would force a platform release for every declaration change and make every app
+bundle data no app reads. A declaration lives beside the consumer (one
+declaration per file, conventionally `icon-consumers.yaml` in the consumer
+repo); `icons.json` stays the app-facing corpus projection.
+
+A declaration is versioned `1` and JSON/YAML-serialisable:
 
 ```json
 {
@@ -77,19 +83,18 @@ per app. A declaration is versioned `1` and JSON/YAML-serialisable:
   every flat group must be claimed by a category. `surfaces` is the union of the
   category surfaces. `opens_from` is a non-empty control-id list and is legal
   only on a non-`bar` context.
-- The surface lint (`lintIconConsumer` / `assertIconConsumers`) refuses a
-  category group the manifest does not declare, and a group that does not serve
-  the category's derived surface: a wallpaper-only group in a `panel`
-  (`dark-glass`) category fails, and so does a dark-glass-only group in a `bar`
-  (`wallpaper`) category. The registry runs the lint at import.
+- `readIconConsumerDeclaration` validates one file. A tool that reads N files
+  reads a list document `{ "version": 1, "consumers": [ … ] }` with
+  `readIconConsumerList`, which applies the same rules and refuses a duplicate
+  id.
+- The surface lint (`lintIconConsumer` / `lintIconConsumers` /
+  `assertIconConsumers`) refuses a category group the manifest does not declare,
+  and a group that does not serve the category's derived surface: a
+  wallpaper-only group in a `panel` (`dark-glass`) category fails, and so does a
+  dark-glass-only group in a `bar` (`wallpaper`) category.
 - `iconConsumerAllows(declaration, group, surface)` answers a call-site check
-  from data; `registry.getConsumers()`, `getConsumer(id)`, `hasConsumer(id)` and
-  `consumerAllows(id, group, surface)` expose the declarations read-only.
-
-Apps own their canonical declaration (in their repo); the runtime projects it
-into `icons.json.consumers`, and this package's bundled `icons.json` carries the
-composition's known consumers (`bar`, `capture-tool`) as the pre-converge
-fallback.
+  from data. Import all of this from `ags-platform` (or
+  `ags-platform/ports/icon-consumers`); the icon registry does not read it.
 
 ## Desktop kit (presentational)
 
@@ -182,18 +187,21 @@ for (const panel of panels) <DesktopNodeView node={panel.node} />
 apps; plus any AGS app that wants shared icons/events/preferences/notifications or
 the desktop kit. The platform depends on `contracts`; it never depends on an app.
 No app imports another app — the kit is the shared presentational seam. Each app
-that paints corpus glyphs is a declared icon consumer (`icons.json.consumers`,
-`version: 1`); the declaration says which groups it uses on which surface, and
-its categories carry the panel/overlay openers the workbench nests.
+that paints corpus glyphs declares its icon usage in a tool-side
+`icon-consumers.yaml` beside the app (`version: 1`); the declaration says which
+groups it uses on which surface, and its categories carry the panel/overlay
+openers the workbench nests. It is not part of `icons.json`.
 
 ## Releases
 
-Current release: **`v1.7.0`** — consumer icon-usage declarations: the typed
-`IconConsumerDeclaration` (`version: 1`), the `icons.json.consumers` section and
-`schemaVersion: 3` gate, the skin/icon surface contract
-(`ICON_SURFACE_FOR_CONTEXT`) and the per-category surface lint, with the registry
-exposing the declarations read-only (REQ-152). `v1.6.0` was the desktop panel
-layer: `descriptor.panels`
+Current release: **`v1.7.1`** — consumer icon-usage declarations become a
+tool-side artifact: the typed `IconConsumerDeclaration` and list reader plus the
+per-category surface lint live in `ports/icon-consumers.ts`, and `icons.json` is
+restored byte-for-byte to the `schema_major 2` corpus projection. `v1.7.0` had
+put `consumers` in `icons.json`; the engine's app/platform byte-equality rule
+(AD-37) makes that the wrong home, because a declaration change would force a
+platform release and every app would bundle data no app reads (BUG-004). `v1.6.0`
+was the desktop panel layer: `descriptor.panels`
 (the settings main/pages, the Wi-Fi/Bluetooth/battery popups, the sound panel,
 the now-playing dropdown and the in-panel gear popovers), the pure
 `kit/desktop/panels/*` shells/rows/controls, `renderDesktopPanels`, and the

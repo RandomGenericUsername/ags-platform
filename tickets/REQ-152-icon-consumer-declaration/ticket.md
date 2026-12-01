@@ -13,6 +13,14 @@ branch: ticket/REQ-152-icon-consumer-declaration
 
 # Consumer icon-usage declarations: schemaVersion 3 gate, surface lint, skin/icon surface contract
 
+> **Correction (BUG-004, `v1.7.1`):** the `icons.json.consumers` /
+> `schemaVersion: 3` half of this ticket was reverted. Consumer declarations are
+> a **tool-side artifact** (one declaration file per consumer plus a list
+> document), and `icons.json` is back to the `v1.6.0` `schema_major 2` bytes.
+> The declaration shape, surface map and lint below are kept and now live in
+> `ports/icon-consumers.ts` as a standalone contract. See
+> [`../BUG-004-consumer-declaration-artifact-home/ticket.md`](../BUG-004-consumer-declaration-artifact-home/ticket.md).
+
 ## Requirement
 
 Slice 1 of the consumer-declaration program. Today `icons.json` declares the
@@ -145,9 +153,9 @@ not move. No composition file was edited.
   its own skin sheet and paints `on_surface` ink. The un-painted bar band is the
   separate `bar` context (`-> wallpaper`), which is why the table has a `bar` key
   beside the seven skin roles.
-- The lint is eager in the adapter (import-time), while `readIconManifest`
-  validates declaration shape only. The split exists because the surface check
-  needs the parsed groups; `lintIconConsumers` is exported for tools/tests.
+- The lint was eager in the adapter (import-time) while `readIconManifest`
+  validated declaration shape only. **Reverted in `v1.7.1`**: the registry no
+  longer reads declarations at all; `lintIconConsumers` is a tool-side call.
 
 ## Status
 
@@ -156,3 +164,23 @@ Complete on `ticket/REQ-152-icon-consumer-declaration`, worktree
 `v1.7.0` and merged fast-forward to `main`; `v1.6.0` is never moved. No
 other-repo edit and no pin edit. CI scope unchanged: `make test` +
 `make typecheck-tests` on stock runners, `make typecheck` local.
+
+## Correction (BUG-004, `v1.7.1`)
+
+The declaration contract and its lint were right; the manifest home was wrong.
+
+- **Kept**: `ports/icon-consumers.ts` (`version`/`id`/`surfaces`/`groups`/
+  `categories`/`opens_from`), `ICON_CONTEXTS`, `SKIN_SURFACE_ROLES`,
+  `ICON_SURFACE_FOR_CONTEXT`, `readIconConsumerDeclaration`, the per-category
+  surface lint and `iconConsumerAllows`.
+- **Added**: `readIconConsumerList` for a tool that reads N declaration files
+  through one list document `{ "version": 1, "consumers": [ … ] }`;
+  `lintIconConsumers`/`assertIconConsumers` accept the list or a by-id map.
+- **Reverted**: `icons.json` to the exact `v1.6.0` bytes (`sha256
+  4f58b985…`, `schemaVersion: 2`, no `consumers`); the manifest gate to
+  `ICON_MANIFEST_SCHEMA_VERSION = 2` with `v3` rejected; the registry to its
+  `v1.6.0` app-facing surface (no consumer accessors, no import-time lint).
+- **Why**: the engine enforces app/platform `icons.json` byte equality (AD-37);
+  app-owned declarations there would force a platform release per app
+  declaration. `v1.7.0` remains tagged and is not moved; `v1.7.1` carries the
+  correction.

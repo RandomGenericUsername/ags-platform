@@ -42,7 +42,7 @@
 - [BUG-001-theme-provider-accumulation/ticket.md](./BUG-001-theme-provider-accumulation/ticket.md) — Theme adapter adds a CSS provider per refresh instead of replacing one | `done` | severity: medium
 - [BUG-002-appearance-css-hex-validation/ticket.md](./BUG-002-appearance-css-hex-validation/ticket.md) — Appearance CSS validation mistakes the notifications window ID for a hex colour | `done` | severity: high | tag: v1.0.1 | worktree: .worktrees/BUG-002/ | branch: ticket/BUG-002-appearance-css-hex-validation
 - [BUG-003-stale-icon-manifest-projection/ticket.md](./BUG-003-stale-icon-manifest-projection/ticket.md) — Bundled `icons.json` is the stale v1.1.0 projection, so new surfaces blank | `done` | severity: high | tag: v1.4.1 | worktree: .worktrees/BUG-003/ | branch: ticket/BUG-003-stale-icon-manifest-projection
-- [BUG-004-consumer-declaration-artifact-home/ticket.md](./BUG-004-consumer-declaration-artifact-home/ticket.md) — Consumer declarations in `icons.json` couple app-owned data to the platform byte-equality gate | `in-progress` | severity: high | worktree: .worktrees/BUG-004/ | branch: ticket/BUG-004-consumer-declaration-artifact-home
+- [BUG-004-consumer-declaration-artifact-home/ticket.md](./BUG-004-consumer-declaration-artifact-home/ticket.md) — Consumer declarations in `icons.json` couple app-owned data to the platform byte-equality gate | `done` | severity: high | tag: v1.7.1 | worktree: .worktrees/BUG-004/ | branch: ticket/BUG-004-consumer-declaration-artifact-home
 
 ## Ops tasks
 
