@@ -37,15 +37,59 @@ the artifact name mechanically:
 | multi-surface (`serves` > 1) | `<output stem>@<surface>.svg` |
 | single-surface | `<output stem>.svg` (unchanged; wlogout's CSS never moves) |
 
-The registry reads `icons.json`, the `schema_major 2` projection of the
-`dotfiles-assets` icon corpus, and gates it: `ICON_MANIFEST_SCHEMA_VERSION` is
-`2`, and a `schemaVersion: 1` (or version-less) manifest throws
-`IconManifestError` at import instead of being half-read. A wrong-surface
+The registry reads `icons.json`, the `schema_major 3` projection of the
+`dotfiles-assets` icon corpus plus the consumer declarations, and gates it:
+`ICON_MANIFEST_SCHEMA_VERSION` is `3`; `schemaVersion` and `consumers` are both
+reserved top-level keys (never groups); a `schemaVersion: 2` (no consumer
+declarations), `1` (no surface declarations), version-less or future manifest
+throws `IconManifestError` at import instead of being half-read. A wrong-surface
 request (`wallpaper` asked of a group that serves only `dark-glass`) resolves to
 a blank with reason `wrong-surface` and `resolveIcon` warns; it never paints
 another surface's artifact and never uses the ref fallback. `explainIconSource`
 returns the full outcome (`ok`, `source`, `reason`, `key`) when a caller needs to
 know WHY nothing was drawn.
+
+### Consumer declarations (REQ-152)
+
+`icons.json.consumers` declares WHO paints which group on which surface, once
+per app. A declaration is versioned `1` and JSON/YAML-serialisable:
+
+```json
+{
+  "version": 1,
+  "id": "bar",
+  "surfaces": ["wallpaper", "dark-glass"],
+  "groups": ["battery", "volume", "settings-panel"],
+  "categories": [
+    { "label": "Bar", "context": "bar", "groups": ["battery", "volume"] },
+    { "label": "Panels", "context": "panel",
+      "opens_from": ["settings"], "groups": ["settings-panel"] }
+  ]
+}
+```
+
+- `context` is the ONE owner of a category's surface. `ICON_SURFACE_FOR_CONTEXT`
+  is the data link from a skin surface role to the icon surface whose ink is
+  baked into the artifact: `window`/`panel`/`card`/`cell`/`control`/`pill` ->
+  `dark-glass`, `overlay` -> `solid`, and the un-painted `bar` context ->
+  `wallpaper`.
+- `groups` is the flat, complete list: every category group must be in it and
+  every flat group must be claimed by a category. `surfaces` is the union of the
+  category surfaces. `opens_from` is a non-empty control-id list and is legal
+  only on a non-`bar` context.
+- The surface lint (`lintIconConsumer` / `assertIconConsumers`) refuses a
+  category group the manifest does not declare, and a group that does not serve
+  the category's derived surface: a wallpaper-only group in a `panel`
+  (`dark-glass`) category fails, and so does a dark-glass-only group in a `bar`
+  (`wallpaper`) category. The registry runs the lint at import.
+- `iconConsumerAllows(declaration, group, surface)` answers a call-site check
+  from data; `registry.getConsumers()`, `getConsumer(id)`, `hasConsumer(id)` and
+  `consumerAllows(id, group, surface)` expose the declarations read-only.
+
+Apps own their canonical declaration (in their repo); the runtime projects it
+into `icons.json.consumers`, and this package's bundled `icons.json` carries the
+composition's known consumers (`bar`, `capture-tool`) as the pre-converge
+fallback.
 
 ## Desktop kit (presentational)
 
@@ -137,11 +181,19 @@ for (const panel of panels) <DesktopNodeView node={panel.node} />
 `ags-bar` (the live bar), `ags-icme` (the icon workbench) and the other standalone
 apps; plus any AGS app that wants shared icons/events/preferences/notifications or
 the desktop kit. The platform depends on `contracts`; it never depends on an app.
-No app imports another app — the kit is the shared presentational seam.
+No app imports another app — the kit is the shared presentational seam. Each app
+that paints corpus glyphs is a declared icon consumer (`icons.json.consumers`,
+`version: 1`); the declaration says which groups it uses on which surface, and
+its categories carry the panel/overlay openers the workbench nests.
 
 ## Releases
 
-Current release: **`v1.6.0`** — the desktop panel layer: `descriptor.panels`
+Current release: **`v1.7.0`** — consumer icon-usage declarations: the typed
+`IconConsumerDeclaration` (`version: 1`), the `icons.json.consumers` section and
+`schemaVersion: 3` gate, the skin/icon surface contract
+(`ICON_SURFACE_FOR_CONTEXT`) and the per-category surface lint, with the registry
+exposing the declarations read-only (REQ-152). `v1.6.0` was the desktop panel
+layer: `descriptor.panels`
 (the settings main/pages, the Wi-Fi/Bluetooth/battery popups, the sound panel,
 the now-playing dropdown and the in-panel gear popovers), the pure
 `kit/desktop/panels/*` shells/rows/controls, `renderDesktopPanels`, and the

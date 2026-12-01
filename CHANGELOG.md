@@ -9,6 +9,63 @@ and `v0.2.0`); consumers pin the tag, not the manifest field.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-01
+
+Additive release: consumer icon-usage declarations. The platform now publishes
+WHO paints which corpus group on which surface, so the runtime, the apps and the
+icon workbench validate calls from one declared source instead of guessing.
+Ticket: [`REQ-152`](./tickets/REQ-152-icon-consumer-declaration/ticket.md).
+
+### Added
+
+- **`ports/icon-consumers.ts` — `IconConsumerDeclaration` (`version: 1`)**:
+  consumer `id`, the `surfaces` it paints, the flat `groups` list, and
+  `categories` of `{ label, context, groups, opens_from? }`. `context` is a
+  surface role (`bar`/`window`/`panel`/`card`/`cell`/`control`/`pill`/
+  `overlay`); `opens_from` lists the consumer-local controls that open a
+  panel/overlay category. `readIconConsumerDeclaration` validates and types the
+  shape and cross-checks the flat group/surface unions against the categories.
+- **The surface contract as data**: `ICON_SURFACE_FOR_CONTEXT` /
+  `iconSurfaceForContext` map a context to the icon surface whose ink is baked
+  into the artifact (`window`/`panel`/`card`/`cell`/`control`/`pill` ->
+  `dark-glass`, `overlay` -> `solid`, `bar` -> `wallpaper`); `SKIN_SURFACE_ROLES`
+  names the skin-owned subset.
+- **The per-category surface lint**: `lintIconConsumer` / `lintIconConsumers` /
+  `assertIconConsumers` refuse an undeclared group and a group whose `serves`
+  omits the category's derived surface (a wallpaper-only group in a `panel`
+  category fails). `iconConsumerAllows(declaration, group, surface)` answers the
+  declared call site.
+- **`icons.json.consumers`**: the bundled artifact carries the composition's
+  known consumers (`bar`, `capture-tool`) as the pre-converge fallback.
+- **Registry accessors**: `getConsumers()`, `getConsumer(id)`, `hasConsumer(id)`
+  and `consumerAllows(id, group, surface)` expose the declarations read-only;
+  the registry lints every consumer at import.
+- **Tests**: `tests/icon-consumers.test.ts` and
+  `tests/fixtures/icon-manifest-v3.json`, plus the manifest v3 gate, the v2
+  refusal, the shipped-consumer lint and the surface-contract assertions.
+
+### Changed
+
+- **`ICON_MANIFEST_SCHEMA_VERSION` is `3`.** `icons.json` carries `consumers`
+  beside `schemaVersion`; both are reserved top-level keys and are split off the
+  group map. A `schemaVersion: 2` manifest (no consumer declarations) now throws
+  `IconManifestError` at import, as does `1`, a version-less manifest and a
+  future version.
+- `index.ts` re-exports the consumer contract and the surface mapping.
+
+### Downstream (reported, not edited)
+
+- **App repos** own the canonical declaration (e.g. `bar`, `capture-tool`): one
+  category per painting context, `context` instead of `surface`, `opens_from`
+  for panels. The bundled `icons.json.consumers` is the fallback, not their
+  source.
+- **`dotfiles-runtime`** must project the app declarations into
+  `icons.json.consumers` and stamp `schemaVersion: 3`; a v2 artifact is rejected
+  by the platform gate at import.
+- **`ags-icme`** can read `registry.getConsumers()` to nest the real consumer
+  tree and validate each `(group, surface)` slot with `iconConsumerAllows`
+  instead of deriving usage only from the emitted bar layout.
+
 ## [1.6.0] - 2026-11-30
 
 Additive release: the desktop panel layer. Every panel/popup the bar can open is

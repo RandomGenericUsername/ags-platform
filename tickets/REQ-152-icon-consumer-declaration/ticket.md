@@ -2,7 +2,7 @@
 id: REQ-152
 title: "Consumer icon-usage declarations: schemaVersion 3 gate, surface lint, skin/icon surface contract"
 kind: requirement
-status: in-progress
+status: done
 lane: 2 — bounded implementation
 links:
   openspec: none
@@ -57,39 +57,102 @@ follow-ups own the canonical declarations.
 
 ## Acceptance
 
-- [ ] `ports/icon-consumers.ts` defines `IconConsumerDeclaration` /
+- [x] `ports/icon-consumers.ts` defines `IconConsumerDeclaration` /
   `IconConsumerCategory`, `ICON_CONSUMER_VERSION = 1`, `ICON_CONTEXTS`,
   `ICON_SURFACE_FOR_CONTEXT`, `iconSurfaceForContext`, the shape reader and the
   surface lint; a declaration round-trips through JSON unchanged.
-- [ ] The reader refuses: a non-1 version, a bad/blank id, a duplicate or
+- [x] The reader refuses: a non-1 version, a bad/blank id, a duplicate or
   unknown surface, an empty/duplicate group list, an empty category list, a
   duplicate/blank label, an unknown context, a category group outside the flat
   group list, an unclaimed flat group, a phantom consumer surface, duplicate
   groups in one category, and a blank/duplicate `opens_from`.
-- [ ] The lint refuses a category group the manifest does not declare and a
+- [x] The lint refuses a category group the manifest does not declare and a
   group that does not serve the category's derived surface (wallpaper-only
   group in a `panel`/`dark-glass` category; dark-glass-only group in a `bar`
   category).
-- [ ] `ICON_MANIFEST_SCHEMA_VERSION` is `3`; `readIconManifest` accepts 3,
+- [x] `ICON_MANIFEST_SCHEMA_VERSION` is `3`; `readIconManifest` accepts 3,
   splits `consumers` off the group map, validates/type it, and rejects 2, 1,
   version-less and future versions with named errors. The registry lints every
   consumer at import and exposes the map read-only.
-- [ ] The shipped `icons.json` is `schemaVersion: 3` with a `consumers` section
+- [x] The shipped `icons.json` is `schemaVersion: 3` with a `consumers` section
   (`bar`, `capture-tool`) that passes the lint against the shipped groups.
-- [ ] `make test typecheck-tests` and `make typecheck` are green.
-- [ ] Commit, annotated `v1.7.0` tag (never moved `v1.6.0`), merged to `main`
+- [x] `make test typecheck-tests` and `make typecheck` are green.
+- [x] Commit, annotated `v1.7.0` tag (never moved `v1.6.0`), merged to `main`
   and pushed; pin values reported, not edited.
 
 ## Evidence / verify
 
-Filled at closeout.
+Run from `.worktrees/REQ-152/`, branch
+`ticket/REQ-152-icon-consumer-declaration`, base `934aca5` (main, `v1.6.0`).
+
+| Claim | Command | Result |
+| --- | --- | --- |
+| Full pure suite | `make test` | `tests 210 / pass 210 / fail 0`, exit 0 |
+| Package/export gate | `make exports` | `tests 2 / pass 2 / fail 0`, exit 0 |
+| Pure test typecheck | `make typecheck-tests` | `OK: 0 errors in the pure test suite`, exit 0 |
+| Local desktop typecheck | `make typecheck` | `OK: 0 errors in the ags-platform tree`; 7 tolerated `/usr/share/ags/js` errors, exit 0 |
+| All local gates | `make gates` | exit 0 |
+| Declaration contract | `node --test tests/icon-consumers.test.ts` | 16 pass / 0 fail: surface map, valid round-trip, id/version/surface/group/category/`opens_from` refusals, wall-paper-only-in-panel lint, dark-glass-only-in-bar lint, unknown group, shipped refs |
+| Manifest v3 gate | `node --test tests/icon-manifest.test.ts` | 14 pass / 0 fail: v3 split, **v2 rejected** (`v2 has no consumer declarations; re-emit the manifest with the schema_major 3 consumer projection`), v1/version-less/future rejected, consumer shape errors wrapped, shipped consumers lint clean |
+| Shipped consumers | `node /tmp/opencode/req152/evidence.ts` | `manifest schemaVersion: 3`; `consumers: bar, capture-tool`; `shipped lint issues: 0`; contexts `bar->wallpaper window->dark-glass panel->dark-glass card->dark-glass cell->dark-glass control->dark-glass pill->dark-glass overlay->solid`; `bad lint: consumer "broken": category "Panels" is a "panel" (icon surface "dark-glass") but group "btop" serves [wallpaper]` |
+| Byte format | `python3` round-trip of `icons.json` (`json.dumps(indent=2, sort_keys=True) + "\n"`) | identical after the v3 edit (the file keeps its sorted-key format) |
+
+## Commits
+
+| Commit | Subject |
+| --- | --- |
+| `f3c0b40` | `tickets: file REQ-152 consumer icon declarations` |
+| `0bbefce` | `feat(REQ-152): declare icon consumers and gate the manifest at v3` |
+| this closeout commit | `docs(REQ-152): document consumer declarations and v1.7.0` |
+
+## Downstream (reported, not edited)
+
+- **App repos** own the canonical declaration. The bundled
+  `icons.json.consumers` carries `bar` and `capture-tool` as the pre-converge
+  fallback only; the app slices must move those declarations into the app repos
+  unchanged in shape (one `version: 1` object per consumer, categories with
+  `context`, `opens_from` for panels).
+- **`dotfiles-runtime`** must project the app declarations into
+  `icons.json.consumers` and stamp `schemaVersion: 3`. The platform gate rejects
+  a v2 artifact at import, so the producer and the platform pin move together.
+- **`ags-icme`** can read `registry.getConsumers()` / `getConsumer(id)` and
+  validate each `(group, surface)` slot with `iconConsumerAllows` instead of
+  deriving usage only from the emitted bar layout.
+- **`ags-bar` / `ags-capture-tool`** need no call-site change for parity; their
+  refs already match the shipped declarations (verified by
+  `tests/icon-consumers.test.ts`).
 
 ## Pin values (reported, not edited)
 
-Read from `dotfiles-v3/dotfiles/provisioning/program-tuple.yaml` at closeout.
+Read from `dotfiles-v3/dotfiles/provisioning/program-tuple.yaml` at closeout:
+
+```text
+ags-platform: v1.6.0   (this slice needs v1.7.0)
+contracts: v0.14.0
+dotfiles-assets: v1.2.1
+```
+
 This slice needs `ags-platform: v1.7.0`; `contracts` and `dotfiles-assets` do
-not move. No composition file is edited here.
+not move. No composition file was edited.
 
 ## Deviations
 
-Recorded at closeout.
+- `opens_from` is an array of consumer-local control ids, not a scalar: one
+  category (the bar's panels) is opened from several controls (`settings`,
+  `network`, `bluetooth`, `battery`, `audio-output`, `audio-mic`). A `bar`
+  category cannot declare it.
+- The surface mapping is `pill -> dark-glass`, not `wallpaper`: a pill paints
+  its own skin sheet and paints `on_surface` ink. The un-painted bar band is the
+  separate `bar` context (`-> wallpaper`), which is why the table has a `bar` key
+  beside the seven skin roles.
+- The lint is eager in the adapter (import-time), while `readIconManifest`
+  validates declaration shape only. The split exists because the surface check
+  needs the parsed groups; `lintIconConsumers` is exported for tools/tests.
+
+## Status
+
+Complete on `ticket/REQ-152-icon-consumer-declaration`, worktree
+`.worktrees/REQ-152/`, base `934aca5` (main, `v1.6.0`). Closeout commit tagged
+`v1.7.0` and merged fast-forward to `main`; `v1.6.0` is never moved. No
+other-repo edit and no pin edit. CI scope unchanged: `make test` +
+`make typecheck-tests` on stock runners, `make typecheck` local.

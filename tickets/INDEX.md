@@ -35,7 +35,7 @@
 - [REQ-150-icon-surface-styles/ticket.md](./REQ-150-icon-surface-styles/ticket.md) — Per-surface style resolution: `surface_styles` in the icon manifest gate and chain | `done` | tag: v1.4.0 | worktree: .worktrees/REQ-150/ | branch: ticket/REQ-150-icon-surface-styles
 - [REQ-022-desktop-kit/ticket.md](./REQ-022-desktop-kit/ticket.md) — Desktop kit: one bar descriptor + presentational widgets shared by the bar and the icon workbench | `done` | tag: v1.5.0 | worktree: .worktrees/REQ-022/ | branch: ticket/REQ-022-desktop-kit
 - [REQ-151-desktop-panels/ticket.md](./REQ-151-desktop-panels/ticket.md) — Desktop panels: every bar popup as a shared kit component + descriptor section | `done` | tag: v1.6.0 | worktree: .worktrees/REQ-151/ | branch: ticket/REQ-151-desktop-panels
-- [REQ-152-icon-consumer-declaration/ticket.md](./REQ-152-icon-consumer-declaration/ticket.md) — Consumer icon-usage declarations: schemaVersion 3 gate, surface lint, skin/icon surface contract | `in-progress` | worktree: .worktrees/REQ-152/ | branch: ticket/REQ-152-icon-consumer-declaration
+- [REQ-152-icon-consumer-declaration/ticket.md](./REQ-152-icon-consumer-declaration/ticket.md) — Consumer icon-usage declarations: schemaVersion 3 gate, surface lint, skin/icon surface contract | `done` | tag: v1.7.0 | worktree: .worktrees/REQ-152/ | branch: ticket/REQ-152-icon-consumer-declaration
 
 ## Bugs
 
