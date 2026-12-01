@@ -77,6 +77,24 @@ export type {
   IconVariant,
 } from "./ports/icon-source";
 
+// --- runtime icon source (REQ-153): live manifest first, bundled fallback ---
+export {
+  createManifestIconProvider,
+  manifestArtifactName,
+} from "./ports/icon-provider";
+export type { ManifestIconProviderOptions } from "./ports/icon-provider";
+
+export {
+  createRuntimeIconProvider,
+  iconWrongSurfaceWarning,
+  resolveRuntimeIcon,
+  resolveRuntimeVariant,
+} from "./ports/icon-runtime";
+export type {
+  RuntimeIconCoreOptions,
+  RuntimeManifestRead,
+} from "./ports/icon-runtime";
+
 export {
   ICON_MANIFEST_SCHEMA_VERSION,
   IconManifestError,
@@ -283,6 +301,14 @@ export type {
 } from "./adapters/event-bus";
 export { manifestSchemaVersion, registry } from "./adapters/icon-registry";
 export { registryProvider, resolveIcon } from "./adapters/icon";
+export {
+  RUNTIME_ICON_MANIFEST,
+  RUNTIME_ICONS_DIR,
+  runtimeIconProvider,
+  runtimeResolveIcon,
+  runtimeResolveVariant,
+} from "./adapters/icon-runtime";
+export type { RuntimeIconProviderOptions } from "./adapters/icon-runtime";
 export { notifier } from "./adapters/notifier";
 export { idleScheduler, overlayLifecycle } from "./adapters/overlay-lifecycle";
 export { preferences } from "./adapters/preferences";

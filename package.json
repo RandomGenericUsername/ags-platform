@@ -8,6 +8,7 @@
     ".": "./index.ts",
     "./ports/*": "./ports/*.ts",
     "./adapters/*": "./adapters/*.ts",
+    "./adapters/icon-runtime": "./adapters/icon-runtime.ts",
     "./conformance/*": "./conformance/*.ts",
     "./kit/*": "./kit/*.ts",
     "./kit/desktop/render": "./kit/desktop/render.tsx",

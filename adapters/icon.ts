@@ -3,9 +3,9 @@ import {
   explainIconSource,
   type IconProvider,
   type IconRef,
-  type IconResolution,
   type IconSource,
 } from "../ports/icon-source"
+import { iconWrongSurfaceWarning } from "../ports/icon-runtime"
 
 /**
  * The icon contract's public facade (spine AD-4, AD-7; REQ-149).
@@ -68,13 +68,8 @@ export const registryProvider: IconProvider = {
  * blanks (`no-state-key`, `no-artifact`) stay silent — they are normal states.
  */
 export function resolveIcon<S>(ref: IconRef<S>, state: S): IconSource | null {
-  const resolution: IconResolution = explainIconSource(registryProvider, ref, state)
-  if (!resolution.ok && resolution.reason === "wrong-surface") {
-    console.warn(
-      `ags-platform icons: group "${ref.group}" does not serve the "${ref.surface}" surface` +
-        (resolution.key === null ? "" : ` (state key "${resolution.key}")`) +
-        "; nothing drawn - fix the IconRef surface, not the manifest",
-    )
-  }
+  const resolution = explainIconSource(registryProvider, ref, state)
+  const warning = iconWrongSurfaceWarning(ref, resolution)
+  if (warning !== null) console.warn(warning)
   return resolution.source
 }
