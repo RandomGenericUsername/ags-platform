@@ -6,52 +6,52 @@
       {
         "name": "generic",
         "output": "app-icon-generic.svg",
-        "template": "app-icons/default/generic.svg"
+        "template": "app-icons/generic/default/icon.svg"
       },
       {
         "name": "google-chrome",
         "output": "app-icon-google-chrome.svg",
-        "template": "app-icons/default/google-chrome.svg"
+        "template": "app-icons/google-chrome/default/icon.svg"
       },
       {
         "name": "chromium",
         "output": "app-icon-chromium.svg",
-        "template": "app-icons/default/chromium.svg"
+        "template": "app-icons/chromium/default/icon.svg"
       },
       {
         "name": "brave-browser",
         "output": "app-icon-brave-browser.svg",
-        "template": "app-icons/default/brave-browser.svg"
+        "template": "app-icons/brave-browser/default/icon.svg"
       },
       {
         "name": "firefox",
         "output": "app-icon-firefox.svg",
-        "template": "app-icons/default/firefox.svg"
+        "template": "app-icons/firefox/default/icon.svg"
       },
       {
         "name": "spotify",
         "output": "app-icon-spotify.svg",
-        "template": "app-icons/default/spotify.svg"
+        "template": "app-icons/spotify/default/icon.svg"
       },
       {
         "name": "tidal-hifi",
         "output": "app-icon-tidal-hifi.svg",
-        "template": "app-icons/default/tidal-hifi.svg"
+        "template": "app-icons/tidal-hifi/default/icon.svg"
       },
       {
         "name": "whatsapp",
         "output": "app-icon-whatsapp.svg",
-        "template": "app-icons/default/whatsapp.svg"
+        "template": "app-icons/whatsapp/default/icon.svg"
       },
       {
         "name": "youtube",
         "output": "app-icon-youtube.svg",
-        "template": "app-icons/default/youtube.svg"
+        "template": "app-icons/youtube/default/icon.svg"
       },
       {
         "name": "youtube-music",
         "output": "app-icon-youtube-music.svg",
-        "template": "app-icons/default/youtube-music.svg"
+        "template": "app-icons/youtube-music/default/icon.svg"
       }
     ]
   },
@@ -86,57 +86,68 @@
       {
         "name": "battery-0",
         "output": "battery-0.svg",
-        "template": "status-bar/battery/battery-0/default/icon.svg"
+        "state": "discharging-0",
+        "template": "battery/battery-0/default/icon.svg"
       },
       {
         "name": "battery-25",
         "output": "battery-25.svg",
-        "template": "status-bar/battery/battery-25/default/icon.svg"
+        "state": "discharging-25",
+        "template": "battery/battery-25/default/icon.svg"
       },
       {
         "name": "battery-50",
         "output": "battery-50.svg",
-        "template": "status-bar/battery/battery-50/default/icon.svg"
+        "state": "discharging-50",
+        "template": "battery/battery-50/default/icon.svg"
       },
       {
         "name": "battery-75",
         "output": "battery-75.svg",
-        "template": "status-bar/battery/battery-75/default/icon.svg"
+        "state": "discharging-75",
+        "template": "battery/battery-75/default/icon.svg"
       },
       {
         "name": "battery-100",
         "output": "battery-100.svg",
-        "template": "status-bar/battery/battery-100/default/icon.svg"
+        "state": "discharging-100",
+        "template": "battery/battery-100/default/icon.svg"
       },
       {
         "name": "battery-0-charging",
         "output": "battery-0-charging.svg",
-        "template": "status-bar/battery/battery-0-charging/default/icon.svg"
+        "state": "charging-0",
+        "template": "battery/battery-0-charging/default/icon.svg"
       },
       {
         "name": "battery-25-charging",
         "output": "battery-25-charging.svg",
-        "template": "status-bar/battery/battery-25-charging/default/icon.svg"
+        "state": "charging-25",
+        "template": "battery/battery-25-charging/default/icon.svg"
       },
       {
         "name": "battery-50-charging",
         "output": "battery-50-charging.svg",
-        "template": "status-bar/battery/battery-50-charging/default/icon.svg"
+        "state": "charging-50",
+        "template": "battery/battery-50-charging/default/icon.svg"
       },
       {
         "name": "battery-75-charging",
         "output": "battery-75-charging.svg",
-        "template": "status-bar/battery/battery-75-charging/default/icon.svg"
+        "state": "charging-75",
+        "template": "battery/battery-75-charging/default/icon.svg"
       },
       {
         "name": "battery-100-charging",
         "output": "battery-100-charging.svg",
-        "template": "status-bar/battery/battery-100-charging/default/icon.svg"
+        "state": "charging-100",
+        "template": "battery/battery-100-charging/default/icon.svg"
       },
       {
         "name": "plugged",
         "output": "plugged.svg",
-        "template": "status-bar/battery/plugged/default/icon.svg"
+        "state": "plugged",
+        "template": "battery/plugged/default/icon.svg"
       }
     ]
   },
@@ -171,14 +182,14 @@
         "output": "bluetooth-on.svg",
         "state": "bluetooth-on",
         "style": "rune",
-        "template": "status-bar/bluetooth/on/default/icon.svg"
+        "template": "bluetooth/bluetooth-on/rune/icon.svg"
       },
       {
         "name": "bluetooth-off",
         "output": "bluetooth-off.svg",
         "state": "bluetooth-off",
         "style": "rune",
-        "template": "status-bar/bluetooth/off/default/icon.svg"
+        "template": "bluetooth/bluetooth-off/rune/icon.svg"
       },
       {
         "color_mappings": {
@@ -188,7 +199,7 @@
         "output": "bluetooth-on-badge.svg",
         "state": "bluetooth-on",
         "style": "badge",
-        "template": "settings-panel/bluetooth/default/icon.svg"
+        "template": "bluetooth/bluetooth-on-badge/badge/icon.svg"
       },
       {
         "color_mappings": {
@@ -198,7 +209,7 @@
         "output": "bluetooth-off-badge.svg",
         "state": "bluetooth-off",
         "style": "badge",
-        "template": "settings-panel/bluetooth/default/icon.svg"
+        "template": "bluetooth/bluetooth-off-badge/badge/icon.svg"
       }
     ]
   },
@@ -215,7 +226,7 @@
       {
         "name": "default",
         "output": "brightness.svg",
-        "template": "brightness/default/icon.svg"
+        "template": "brightness/default/default/icon.svg"
       }
     ]
   },
@@ -229,7 +240,7 @@
       {
         "name": "btop",
         "output": "btop.svg",
-        "template": "status-bar/btop/default/icon.svg"
+        "template": "btop/btop/default/icon.svg"
       }
     ]
   },
@@ -243,72 +254,72 @@
       {
         "name": "camera",
         "output": "capture-tool-camera.svg",
-        "template": "capture-tool/default/camera.svg"
+        "template": "capture-tool/camera/default/icon.svg"
       },
       {
         "name": "video",
         "output": "capture-tool-video.svg",
-        "template": "capture-tool/default/video.svg"
+        "template": "capture-tool/video/default/icon.svg"
       },
       {
         "name": "region",
         "output": "capture-tool-region.svg",
-        "template": "capture-tool/default/region.svg"
+        "template": "capture-tool/region/default/icon.svg"
       },
       {
         "name": "monitor",
         "output": "capture-tool-monitor.svg",
-        "template": "capture-tool/default/monitor.svg"
+        "template": "capture-tool/monitor/default/icon.svg"
       },
       {
         "name": "window",
         "output": "capture-tool-window.svg",
-        "template": "capture-tool/default/window.svg"
+        "template": "capture-tool/window/default/icon.svg"
       },
       {
         "name": "clipboard",
         "output": "capture-tool-clipboard.svg",
-        "template": "capture-tool/default/clipboard.svg"
+        "template": "capture-tool/clipboard/default/icon.svg"
       },
       {
         "name": "save",
         "output": "capture-tool-save.svg",
-        "template": "capture-tool/default/save.svg"
+        "template": "capture-tool/save/default/icon.svg"
       },
       {
         "name": "speaker",
         "output": "capture-tool-speaker.svg",
-        "template": "capture-tool/default/speaker.svg"
+        "template": "capture-tool/speaker/default/icon.svg"
       },
       {
         "name": "mic",
         "output": "capture-tool-mic.svg",
-        "template": "microphone/default/mic-on.svg"
+        "template": "capture-tool/mic/default/icon.svg"
       },
       {
         "name": "info",
         "output": "capture-tool-info.svg",
-        "template": "capture-tool/default/info.svg"
+        "template": "capture-tool/info/default/icon.svg"
       },
       {
         "name": "warning",
         "output": "capture-tool-warning.svg",
-        "template": "capture-tool/default/warning.svg"
+        "template": "capture-tool/warning/default/icon.svg"
       },
       {
         "name": "pause",
         "output": "capture-tool-pause.svg",
-        "template": "capture-tool/default/pause.svg"
+        "template": "capture-tool/pause/default/icon.svg"
       },
       {
         "name": "play",
         "output": "capture-tool-play.svg",
-        "template": "capture-tool/default/play.svg"
+        "template": "capture-tool/play/default/icon.svg"
       },
       {
         "name": "stop",
         "output": "capture-tool-stop.svg",
-        "template": "capture-tool/default/stop.svg"
+        "template": "capture-tool/stop/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -316,7 +327,7 @@
         },
         "name": "camera-accent",
         "output": "capture-tool-camera-accent.svg",
-        "template": "capture-tool/default/camera.svg"
+        "template": "capture-tool/camera-accent/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -324,7 +335,7 @@
         },
         "name": "video-accent",
         "output": "capture-tool-video-accent.svg",
-        "template": "capture-tool/default/video.svg"
+        "template": "capture-tool/video-accent/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -332,7 +343,7 @@
         },
         "name": "warning-caution",
         "output": "capture-tool-warning-caution.svg",
-        "template": "capture-tool/default/warning.svg"
+        "template": "capture-tool/warning-caution/default/icon.svg"
       }
     ]
   },
@@ -345,7 +356,7 @@
       {
         "name": "email-client",
         "output": "email-client.svg",
-        "template": "status-bar/email-client/default/icon.svg"
+        "template": "email-client/email-client/default/icon.svg"
       }
     ]
   },
@@ -408,22 +419,22 @@
       {
         "name": "play",
         "output": "media-transport-play.svg",
-        "template": "media-transport/default/play.svg"
+        "template": "media-transport/play/default/icon.svg"
       },
       {
         "name": "pause",
         "output": "media-transport-pause.svg",
-        "template": "media-transport/default/pause.svg"
+        "template": "media-transport/pause/default/icon.svg"
       },
       {
         "name": "previous",
         "output": "media-transport-previous.svg",
-        "template": "media-transport/default/previous.svg"
+        "template": "media-transport/previous/default/icon.svg"
       },
       {
         "name": "next",
         "output": "media-transport-next.svg",
-        "template": "media-transport/default/next.svg"
+        "template": "media-transport/next/default/icon.svg"
       }
     ]
   },
@@ -441,12 +452,12 @@
       {
         "name": "play",
         "output": "media-transport-panel-play.svg",
-        "template": "media-transport-panel/default/play.svg"
+        "template": "media-transport-panel/play/default/icon.svg"
       },
       {
         "name": "pause",
         "output": "media-transport-panel-pause.svg",
-        "template": "media-transport-panel/default/pause.svg"
+        "template": "media-transport-panel/pause/default/icon.svg"
       }
     ]
   },
@@ -471,12 +482,14 @@
       {
         "name": "mic-on",
         "output": "microphone-mic-on.svg",
-        "template": "microphone/default/mic-on.svg"
+        "state": "microphone-mic-on",
+        "template": "microphone/mic-on/default/icon.svg"
       },
       {
         "name": "mic-off",
         "output": "microphone-mic-off.svg",
-        "template": "microphone/default/mic-off.svg"
+        "state": "microphone-mic-off",
+        "template": "microphone/mic-off/default/icon.svg"
       }
     ]
   },
@@ -517,21 +530,21 @@
         "output": "wifi-full-default.svg",
         "state": "wifi-full",
         "style": "default",
-        "template": "status-bar/network/wifi-full/default/icon.svg"
+        "template": "network/wifi-full-default/default/icon.svg"
       },
       {
         "name": "wifi-full-bold",
         "output": "wifi-full-bold.svg",
         "state": "wifi-full",
         "style": "bold",
-        "template": "status-bar/network/wifi-full/bold/icon.svg"
+        "template": "network/wifi-full-bold/bold/icon.svg"
       },
       {
         "name": "wifi-full-rounded",
         "output": "wifi-full-rounded.svg",
         "state": "wifi-full",
         "style": "rounded",
-        "template": "status-bar/network/wifi-full/rounded/icon.svg"
+        "template": "network/wifi-full-rounded/rounded/icon.svg"
       },
       {
         "color_mappings": {
@@ -541,14 +554,14 @@
         "output": "wifi-high-default.svg",
         "state": "wifi-high",
         "style": "default",
-        "template": "status-bar/network/wifi/default/icon.svg"
+        "template": "network/wifi-high-default/default/icon.svg"
       },
       {
         "name": "wifi-high-bold",
         "output": "wifi-high-bold.svg",
         "state": "wifi-high",
         "style": "bold",
-        "template": "status-bar/network/wifi-high/bold/icon.svg"
+        "template": "network/wifi-high-bold/bold/icon.svg"
       },
       {
         "color_mappings": {
@@ -558,7 +571,7 @@
         "output": "wifi-high-rounded.svg",
         "state": "wifi-high",
         "style": "rounded",
-        "template": "status-bar/network/wifi/rounded/icon.svg"
+        "template": "network/wifi-high-rounded/rounded/icon.svg"
       },
       {
         "color_mappings": {
@@ -569,14 +582,14 @@
         "output": "wifi-medium-default.svg",
         "state": "wifi-medium",
         "style": "default",
-        "template": "status-bar/network/wifi/default/icon.svg"
+        "template": "network/wifi-medium-default/default/icon.svg"
       },
       {
         "name": "wifi-medium-bold",
         "output": "wifi-medium-bold.svg",
         "state": "wifi-medium",
         "style": "bold",
-        "template": "status-bar/network/wifi-medium/bold/icon.svg"
+        "template": "network/wifi-medium-bold/bold/icon.svg"
       },
       {
         "color_mappings": {
@@ -587,7 +600,7 @@
         "output": "wifi-medium-rounded.svg",
         "state": "wifi-medium",
         "style": "rounded",
-        "template": "status-bar/network/wifi/rounded/icon.svg"
+        "template": "network/wifi-medium-rounded/rounded/icon.svg"
       },
       {
         "color_mappings": {
@@ -599,14 +612,14 @@
         "output": "wifi-low-default.svg",
         "state": "wifi-low",
         "style": "default",
-        "template": "status-bar/network/wifi/default/icon.svg"
+        "template": "network/wifi-low-default/default/icon.svg"
       },
       {
         "name": "wifi-low-bold",
         "output": "wifi-low-bold.svg",
         "state": "wifi-low",
         "style": "bold",
-        "template": "status-bar/network/wifi-low/bold/icon.svg"
+        "template": "network/wifi-low-bold/bold/icon.svg"
       },
       {
         "color_mappings": {
@@ -618,84 +631,84 @@
         "output": "wifi-low-rounded.svg",
         "state": "wifi-low",
         "style": "rounded",
-        "template": "status-bar/network/wifi/rounded/icon.svg"
+        "template": "network/wifi-low-rounded/rounded/icon.svg"
       },
       {
         "name": "wifi-not-connected-default",
         "output": "wifi-not-connected-default.svg",
         "state": "wifi-not-connected",
         "style": "default",
-        "template": "status-bar/network/wifi-not-connected/default/icon.svg"
+        "template": "network/wifi-not-connected-default/default/icon.svg"
       },
       {
         "name": "wifi-not-connected-bold",
         "output": "wifi-not-connected-bold.svg",
         "state": "wifi-not-connected",
         "style": "bold",
-        "template": "status-bar/network/wifi-not-connected/bold/icon.svg"
+        "template": "network/wifi-not-connected-bold/bold/icon.svg"
       },
       {
         "name": "wifi-not-connected-rounded",
         "output": "wifi-not-connected-rounded.svg",
         "state": "wifi-not-connected",
         "style": "rounded",
-        "template": "status-bar/network/wifi-not-connected/rounded/icon.svg"
+        "template": "network/wifi-not-connected-rounded/rounded/icon.svg"
       },
       {
         "name": "wifi-no-internet-default",
         "output": "wifi-no-internet-default.svg",
         "state": "wifi-no-internet",
         "style": "default",
-        "template": "status-bar/network/wifi-no-internet/default/icon.svg"
+        "template": "network/wifi-no-internet-default/default/icon.svg"
       },
       {
         "name": "wifi-no-internet-bold",
         "output": "wifi-no-internet-bold.svg",
         "state": "wifi-no-internet",
         "style": "bold",
-        "template": "status-bar/network/wifi-no-internet/bold/icon.svg"
+        "template": "network/wifi-no-internet-bold/bold/icon.svg"
       },
       {
         "name": "wifi-no-internet-rounded",
         "output": "wifi-no-internet-rounded.svg",
         "state": "wifi-no-internet",
         "style": "rounded",
-        "template": "status-bar/network/wifi-no-internet/rounded/icon.svg"
+        "template": "network/wifi-no-internet-rounded/rounded/icon.svg"
       },
       {
         "name": "ethernet-connected-default",
         "output": "ethernet-connected-default.svg",
         "state": "ethernet-connected",
         "style": "default",
-        "template": "status-bar/network/ethernet-connected/default/icon.svg"
+        "template": "network/ethernet-connected-default/default/icon.svg"
       },
       {
         "name": "ethernet-connected-bold",
         "output": "ethernet-connected-bold.svg",
         "state": "ethernet-connected",
         "style": "bold",
-        "template": "status-bar/network/ethernet-connected/bold/icon.svg"
+        "template": "network/ethernet-connected-bold/bold/icon.svg"
       },
       {
         "name": "ethernet-connected-rounded",
         "output": "ethernet-connected-rounded.svg",
         "state": "ethernet-connected",
         "style": "rounded",
-        "template": "status-bar/network/ethernet-connected/bold/icon.svg"
+        "template": "network/ethernet-connected-rounded/rounded/icon.svg"
       },
       {
         "name": "ethernet-no-internet-default",
         "output": "ethernet-no-internet-default.svg",
         "state": "ethernet-no-internet",
         "style": "default",
-        "template": "status-bar/network/ethernet-no-internet/default/icon.svg"
+        "template": "network/ethernet-no-internet-default/default/icon.svg"
       },
       {
         "name": "ethernet-not-connected-default",
         "output": "ethernet-not-connected-default.svg",
         "state": "ethernet-not-connected",
         "style": "default",
-        "template": "status-bar/network/ethernet-not-connected/default/icon.svg"
+        "template": "network/ethernet-not-connected-default/default/icon.svg"
       }
     ]
   },
@@ -722,12 +735,13 @@
       {
         "name": "power-menu-default",
         "output": "power-menu-default.svg",
-        "template": "status-bar/power-menu/default/icon.svg"
+        "state": "default",
+        "template": "power-menu/power-menu-default/default/icon.svg"
       },
       {
         "name": "power-menu-modern-gradient",
         "output": "power-menu-modern-gradient.svg",
-        "template": "status-bar/power-menu/modern/gradient.svg"
+        "template": "power-menu/power-menu-modern-gradient/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -736,7 +750,7 @@
         "name": "power-menu-modern-with-background",
         "output": "power-menu-modern-with-background.svg",
         "surface": "solid",
-        "template": "status-bar/power-menu/modern/with-background.svg"
+        "template": "power-menu/power-menu-modern-with-background/default/icon.svg"
       }
     ]
   },
@@ -758,16 +772,19 @@
       {
         "name": "powersave",
         "output": "power-mode-powersave.svg",
+        "state": "power-mode-powersave",
         "template": "power-mode/powersave/default/icon.svg"
       },
       {
         "name": "balanced",
         "output": "power-mode-balanced.svg",
+        "state": "power-mode-balanced",
         "template": "power-mode/balanced/default/icon.svg"
       },
       {
         "name": "performance",
         "output": "power-mode-performance.svg",
+        "state": "power-mode-performance",
         "template": "power-mode/performance/default/icon.svg"
       }
     ]
@@ -789,7 +806,7 @@
       {
         "name": "default",
         "output": "status-bar-settings.svg",
-        "template": "status-bar/settings/default/icon.svg"
+        "template": "settings/default/default/icon.svg"
       }
     ]
   },
@@ -810,7 +827,7 @@
       {
         "name": "settings",
         "output": "settings-panel-settings.svg",
-        "template": "status-bar/settings/default/icon.svg"
+        "template": "settings-panel/settings/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -823,7 +840,7 @@
       {
         "name": "wifi-off",
         "output": "settings-panel-wifi-off.svg",
-        "template": "settings-panel/wifi/default/icon.svg"
+        "template": "settings-panel/wifi-off/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -836,7 +853,7 @@
       {
         "name": "bluetooth-off",
         "output": "settings-panel-bluetooth-off.svg",
-        "template": "settings-panel/bluetooth/default/icon.svg"
+        "template": "settings-panel/bluetooth-off/default/icon.svg"
       },
       {
         "name": "hyprmod",
@@ -851,7 +868,7 @@
         },
         "name": "signal-low",
         "output": "settings-panel-signal-low.svg",
-        "template": "settings-panel/signal/default/icon.svg"
+        "template": "settings-panel/signal-low/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -860,7 +877,7 @@
         },
         "name": "signal-medium",
         "output": "settings-panel-signal-medium.svg",
-        "template": "settings-panel/signal/default/icon.svg"
+        "template": "settings-panel/signal-medium/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -868,12 +885,12 @@
         },
         "name": "signal-good",
         "output": "settings-panel-signal-good.svg",
-        "template": "settings-panel/signal/default/icon.svg"
+        "template": "settings-panel/signal-good/default/icon.svg"
       },
       {
         "name": "signal-high",
         "output": "settings-panel-signal-high.svg",
-        "template": "settings-panel/signal/default/icon.svg"
+        "template": "settings-panel/signal-high/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -882,7 +899,7 @@
         },
         "name": "bluetooth-signal-full",
         "output": "settings-panel-bluetooth-signal-full.svg",
-        "template": "settings-panel/bluetooth-signal/default/icon.svg"
+        "template": "settings-panel/bluetooth-signal-full/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -891,7 +908,7 @@
         },
         "name": "bluetooth-signal-good",
         "output": "settings-panel-bluetooth-signal-good.svg",
-        "template": "settings-panel/bluetooth-signal/default/icon.svg"
+        "template": "settings-panel/bluetooth-signal-good/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -901,7 +918,7 @@
         },
         "name": "bluetooth-signal-medium",
         "output": "settings-panel-bluetooth-signal-medium.svg",
-        "template": "settings-panel/bluetooth-signal/default/icon.svg"
+        "template": "settings-panel/bluetooth-signal-medium/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -912,7 +929,7 @@
         },
         "name": "bluetooth-signal-low",
         "output": "settings-panel-bluetooth-signal-low.svg",
-        "template": "settings-panel/bluetooth-signal/default/icon.svg"
+        "template": "settings-panel/bluetooth-signal-low/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -921,7 +938,7 @@
         },
         "name": "wifi-signal-full",
         "output": "settings-panel-wifi-signal-full.svg",
-        "template": "settings-panel/wifi-signal/default/icon.svg"
+        "template": "settings-panel/wifi-signal-full/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -930,7 +947,7 @@
         },
         "name": "wifi-signal-good",
         "output": "settings-panel-wifi-signal-good.svg",
-        "template": "settings-panel/wifi-signal/default/icon.svg"
+        "template": "settings-panel/wifi-signal-good/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -940,7 +957,7 @@
         },
         "name": "wifi-signal-medium",
         "output": "settings-panel-wifi-signal-medium.svg",
-        "template": "settings-panel/wifi-signal/default/icon.svg"
+        "template": "settings-panel/wifi-signal-medium/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -951,7 +968,7 @@
         },
         "name": "wifi-signal-low",
         "output": "settings-panel-wifi-signal-low.svg",
-        "template": "settings-panel/wifi-signal/default/icon.svg"
+        "template": "settings-panel/wifi-signal-low/default/icon.svg"
       },
       {
         "color_mappings": {
@@ -959,7 +976,7 @@
         },
         "name": "info-caution",
         "output": "settings-panel-info-caution.svg",
-        "template": "capture-tool/default/info.svg"
+        "template": "settings-panel/info-caution/default/icon.svg"
       },
       {
         "name": "password-show",
@@ -982,7 +999,7 @@
       {
         "name": "thunderbird",
         "output": "thunderbird.svg",
-        "template": "status-bar/thunderbird/default/icon.svg"
+        "template": "thunderbird/thunderbird/default/icon.svg"
       }
     ]
   },
@@ -995,7 +1012,7 @@
       {
         "name": "tidal",
         "output": "tray-tidal.svg",
-        "template": "status-bar/tray/tidal/default/icon.svg"
+        "template": "tray/tidal/default/icon.svg"
       }
     ]
   },
@@ -1068,16 +1085,19 @@
       {
         "name": "muted",
         "output": "volume-muted.svg",
+        "state": "volume-muted",
         "template": "volume/muted/default/icon.svg"
       },
       {
         "name": "lowest",
         "output": "volume-lowest.svg",
+        "state": "volume-lowest",
         "template": "volume/lowest/default/icon.svg"
       },
       {
         "name": "low",
         "output": "volume-low.svg",
+        "state": "volume-low",
         "template": "volume/low/default/icon.svg"
       },
       {
@@ -1086,12 +1106,14 @@
         },
         "name": "medium",
         "output": "volume-medium.svg",
-        "template": "volume/default/icon.svg"
+        "state": "volume-medium",
+        "template": "volume/medium/default/icon.svg"
       },
       {
         "name": "max",
         "output": "volume-max.svg",
-        "template": "volume/default/icon.svg"
+        "state": "volume-max",
+        "template": "volume/max/default/icon.svg"
       }
     ]
   },
@@ -1104,12 +1126,12 @@
       {
         "name": "picture",
         "output": "wallpaper-progress-picture.svg",
-        "template": "ui/image/default/icon.svg"
+        "template": "wallpaper-progress/picture/default/icon.svg"
       },
       {
         "name": "check-circle",
         "output": "wallpaper-progress-check-circle.svg",
-        "template": "status-bar/wallpaper-progress/default/check-circle.svg"
+        "template": "wallpaper-progress/check-circle/default/icon.svg"
       }
     ]
   },
@@ -1122,7 +1144,7 @@
       {
         "name": "wallpaper-selector",
         "output": "wallpaper-selector.svg",
-        "template": "status-bar/wallpaper-selector/default/wallpaper-selector.svg"
+        "template": "wallpaper-selector/wallpaper-selector/default/icon.svg"
       }
     ]
   },
