@@ -35,13 +35,14 @@
 - [REQ-150-icon-surface-styles/ticket.md](./REQ-150-icon-surface-styles/ticket.md) — Per-surface style resolution: `surface_styles` in the icon manifest gate and chain | `done` | tag: v1.4.0 | worktree: .worktrees/REQ-150/ | branch: ticket/REQ-150-icon-surface-styles
 - [REQ-022-desktop-kit/ticket.md](./REQ-022-desktop-kit/ticket.md) — Desktop kit: one bar descriptor + presentational widgets shared by the bar and the icon workbench | `done` | tag: v1.5.0 | worktree: .worktrees/REQ-022/ | branch: ticket/REQ-022-desktop-kit
 - [REQ-151-desktop-panels/ticket.md](./REQ-151-desktop-panels/ticket.md) — Desktop panels: every bar popup as a shared kit component + descriptor section | `done` | tag: v1.6.0 | worktree: .worktrees/REQ-151/ | branch: ticket/REQ-151-desktop-panels
-- [REQ-152-icon-consumer-declaration/ticket.md](./REQ-152-icon-consumer-declaration/ticket.md) — Consumer icon-usage declarations: schemaVersion 3 gate, surface lint, skin/icon surface contract | `done` | tag: v1.7.0 | worktree: .worktrees/REQ-152/ | branch: ticket/REQ-152-icon-consumer-declaration
+- [REQ-152-icon-consumer-declaration/ticket.md](./REQ-152-icon-consumer-declaration/ticket.md) — Consumer icon-usage declarations: schemaVersion 3 gate, surface lint, skin/icon surface contract | `done` | tag: v1.7.0 (manifest half superseded by BUG-004) | worktree: .worktrees/REQ-152/ | branch: ticket/REQ-152-icon-consumer-declaration
 
 ## Bugs
 
 - [BUG-001-theme-provider-accumulation/ticket.md](./BUG-001-theme-provider-accumulation/ticket.md) — Theme adapter adds a CSS provider per refresh instead of replacing one | `done` | severity: medium
 - [BUG-002-appearance-css-hex-validation/ticket.md](./BUG-002-appearance-css-hex-validation/ticket.md) — Appearance CSS validation mistakes the notifications window ID for a hex colour | `done` | severity: high | tag: v1.0.1 | worktree: .worktrees/BUG-002/ | branch: ticket/BUG-002-appearance-css-hex-validation
 - [BUG-003-stale-icon-manifest-projection/ticket.md](./BUG-003-stale-icon-manifest-projection/ticket.md) — Bundled `icons.json` is the stale v1.1.0 projection, so new surfaces blank | `done` | severity: high | tag: v1.4.1 | worktree: .worktrees/BUG-003/ | branch: ticket/BUG-003-stale-icon-manifest-projection
+- [BUG-004-consumer-declaration-artifact-home/ticket.md](./BUG-004-consumer-declaration-artifact-home/ticket.md) — Consumer declarations in `icons.json` couple app-owned data to the platform byte-equality gate | `in-progress` | severity: high | worktree: .worktrees/BUG-004/ | branch: ticket/BUG-004-consumer-declaration-artifact-home
 
 ## Ops tasks
 
