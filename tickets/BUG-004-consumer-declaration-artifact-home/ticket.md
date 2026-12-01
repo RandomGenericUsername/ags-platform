@@ -121,7 +121,8 @@ Run from `.worktrees/BUG-004/`, branch
 | Commit | Subject |
 | --- | --- |
 | `350ab83` | `tickets: file BUG-004 consumer declaration artifact home` |
-| this closeout commit | `fix(BUG-004): make consumer declarations a tool-side artifact` (tagged `v1.7.1`) |
+| `ce38810` | `fix(BUG-004): make consumer declarations a tool-side artifact` |
+| `f522c47` | `docs(BUG-004): record the tool-side declaration correction and v1.7.1` (tagged `v1.7.1`) |
 
 ## Pin values (reported, not edited)
 
