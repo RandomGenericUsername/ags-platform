@@ -9,6 +9,61 @@ and `v0.2.0`); consumers pin the tag, not the manifest field.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-01
+
+Additive release: the runtime icon source. Every app resolves through the LIVE
+manifest the runtime emits; the bundled projection is a gated fallback. Ticket:
+[`REQ-153`](./tickets/REQ-153-runtime-icon-provider/ticket.md).
+
+### Added
+
+- **`ports/icon-provider.ts`** — `createManifestIconProvider(data, { dir,
+  exists })` and `manifestArtifactName(data, group, surface, variant)`, ported
+  from the bar's proven implementation. The factory runs the `readIconManifest`
+  v2 gate and eager `readIconGroup` validation, answers the `IconProvider` port,
+  and derives `<stem>@<surface>.svg` for multi-surface groups / the bare
+  `<stem>.svg` for single-surface groups. PURE.
+- **`ports/icon-runtime.ts`** — `createRuntimeIconProvider(options)`: builds the
+  live provider from injected manifest bytes/existence, and returns the fallback
+  with ONE warning (path + exact reason) when the manifest is missing,
+  unreadable, invalid JSON or invalid. `resolveRuntimeIcon` /
+  `resolveRuntimeVariant` run the one chain and the direct variant lookup;
+  `iconWrongSurfaceWarning` is the shared wrong-surface text. PURE.
+- **`adapters/icon-runtime.ts`** (subpath `ags-platform/adapters/icon-runtime`)
+  — the GLib binding: `runtimeIconProvider(options?)` reads
+  `$XDG_STATE_HOME/dotfiles/current/icons/icons.json` once per process and caches
+  it (explicit options build fresh); `runtimeResolveIcon` /
+  `runtimeResolveVariant` default to it; `RUNTIME_ICONS_DIR` /
+  `RUNTIME_ICON_MANIFEST` name the artifact. A runtime icon re-render restarts
+  AGS, which rebuilds the cache.
+- **Tests**: `tests/icon-provider.test.ts` (surface names, bare single-surface
+  names, `surface_styles` through the chain, wrong-surface refusal, eager
+  validation/v2 gate) and `tests/icon-runtime.test.ts` (live build, default dir,
+  missing/unreadable/invalid fallback + one warning, runtime resolve/variant,
+  no `gi://`/`ags` import).
+
+### Changed
+
+- `adapters/icon.ts`'s `resolveIcon` now uses the shared
+  `iconWrongSurfaceWarning` helper; the signature, export and message text are
+  unchanged.
+- `package.json` declares `./adapters/icon-runtime`; the exports gate asserts it
+  resolves; `index.ts` re-exports the new API.
+
+### Compatibility
+
+- `registryProvider` and `resolveIcon` are unchanged in behaviour and still read
+  only the bundled projection. There is no 2-arg `resolve`; the three apps that
+  called it must move to `runtimeResolveIcon` / `runtimeResolveVariant`.
+
+### Why
+
+- Four apps (`notifications`, `clipboard`, `wallpaper-selector`,
+  `capture-tool`) read the bundled `icons.json`, so a new corpus group was
+  invisible until a platform release re-vendored the projection; `BUG-003` (207
+  blanks) is that class. The live manifest is the source; the bundle is the
+  pre-converge fallback.
+
 ## [1.7.1] - 2026-12-01
 
 Corrective release: consumer icon-usage declarations are a **tool-side

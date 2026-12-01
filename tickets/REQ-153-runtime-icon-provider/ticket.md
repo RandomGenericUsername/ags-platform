@@ -2,7 +2,7 @@
 id: REQ-153
 title: "Runtime icon provider: the live manifest is every app's source, the bundled copy a gated fallback"
 kind: requirement
-status: in-progress
+status: done
 lane: 2 — bounded implementation
 links:
   openspec: none
@@ -57,34 +57,92 @@ every composition pin (reported, not edited).
 
 ## Acceptance
 
-- [ ] `ports/icon-provider.ts` exports `createManifestIconProvider`,
+- [x] `ports/icon-provider.ts` exports `createManifestIconProvider`,
   `manifestArtifactName` and the options type; a fixture manifest resolves
   `bluetooth` to `bluetooth-on@wallpaper.svg` / the badge row on `dark-glass`,
   a single-surface group to its bare `<stem>.svg`, and a wrong surface to null.
-- [ ] `ports/icon-runtime.ts` exports `createRuntimeIconProvider`,
+- [x] `ports/icon-runtime.ts` exports `createRuntimeIconProvider`,
   `resolveRuntimeIcon`, `resolveRuntimeVariant` and the read-result/options
   types; a missing/invalid manifest returns the fallback and calls `warn`
   exactly once with the path and reason.
-- [ ] `adapters/icon-runtime.ts` exports `runtimeIconProvider`,
+- [x] `adapters/icon-runtime.ts` exports `runtimeIconProvider`,
   `runtimeResolveIcon`, `runtimeResolveVariant`, the default path constants and
   the options type; the default provider is cached at module scope; no
   `gi://`/`ags` import exists in the two pure modules.
-- [ ] `package.json` declares `./adapters/icon-runtime`; `tests/exports.test.ts`
+- [x] `package.json` declares `./adapters/icon-runtime`; `tests/exports.test.ts`
   asserts it resolves; `index.ts` re-exports the new API.
-- [ ] `registryProvider` / `resolveIcon` are unchanged; no 2-arg `resolve`.
-- [ ] `make test exports typecheck-tests typecheck` green.
-- [ ] Annotated `v1.8.0`, merged and pushed; `v1.7.1` never moved; pin values
+- [x] `registryProvider` / `resolveIcon` are unchanged; no 2-arg `resolve`.
+- [x] `make test exports typecheck-tests typecheck` green.
+- [x] Annotated `v1.8.0`, merged and pushed; `v1.7.1` never moved; pin values
   reported, not edited.
 
 ## Evidence / verify
 
-Filled at closeout.
+Run from `.worktrees/REQ-153/`, branch `ticket/REQ-153-runtime-icon-provider`,
+base `d453eb6` (main, `v1.7.1`).
+
+| Claim | Command | Result |
+| --- | --- | --- |
+| Full pure suite | `make test` | `tests 230 / pass 230 / fail 0`, exit 0 |
+| Package/export gate | `make exports` | `tests 2 / pass 2 / fail 0`; the new `./adapters/icon-runtime` key resolves to `adapters/icon-runtime.ts` |
+| Pure test typecheck | `make typecheck-tests` | `OK: 0 errors in the pure test suite`, exit 0 |
+| Local desktop typecheck | `make typecheck` | `OK: 0 errors in the ags-platform tree`; 7 tolerated `/usr/share/ags/js` errors, exit 0 |
+| Pure provider | `node --test tests/icon-provider.test.ts` | 9 pass / 0 fail: multi-surface names, single-surface bare name, `surface_styles` through the chain, wrong-surface refusal, missing artifact, `manifestArtifactName`, v2 gate + eager validation |
+| Runtime fallback + resolve | `node --test tests/icon-runtime.test.ts` | 10 pass / 0 fail: live build/default dir/explicit dir, missing/unreadable/invalid JSON/invalid manifest fallback with one warning, runtime resolve/variant, no `gi://`/`ags` import |
+| Prototype | `node /tmp/opencode/req153/evidence.ts` | `volume wallpaper medium -> …/volume-medium@wallpaper.svg`; `volume dark-glass medium -> …/volume-medium@dark-glass.svg`; `volume solid medium -> null`; `wlogout wallpaper hibernate -> …/hibernate.svg`; `wlogout dark-glass hibernate -> null`; `missing manifest falls back: true warnings: 1`; invalid-JSON warning names the parse reason; wrong-surface warning matches `adapters/icon.ts` |
+
+## Commits
+
+| Commit | Subject |
+| --- | --- |
+| `81fae6f` | `tickets: file REQ-153 runtime icon provider` |
+| this closeout commit | `feat(REQ-153): resolve icons from the live manifest` (tagged `v1.8.0`) |
+
+## Downstream (reported, not edited)
+
+- **`ags-notifications`, `ags-clipboard`, `ags-wallpaper-selector`,
+  `ags-capture-tool`** switch their icon reads from the bundled
+  `registryProvider` to `runtimeIconProvider()` /
+  `runtimeResolveIcon` / `runtimeResolveVariant`.
+- **The three 2-arg callers** (`notifications`, `clipboard`,
+  `wallpaper-selector`) must drop `registryProvider.resolve(group, variant)`:
+  the port is `(group, surface, variant)`. There is intentionally no 2-arg
+  overload, so the typecheck catches the stale call.
+- **`ags-bar`** can later delete its local `bar/icon-provider.ts` and import
+  `createManifestIconProvider` from the platform; it already reads the live
+  manifest.
+- No runtime/corpus change: the runtime already emits
+  `$XDG_STATE_HOME/dotfiles/current/icons/icons.json` at `schemaVersion: 2`.
 
 ## Pin values (reported, not edited)
 
-Read at closeout. This slice needs `ags-platform: v1.8.0`; `contracts` and
-`dotfiles-assets` do not move.
+`dotfiles-v3/dotfiles/provisioning/program-tuple.yaml` at closeout:
+
+```text
+ags-platform: v1.6.0   (this slice needs v1.8.0)
+contracts: v0.14.0
+dotfiles-assets: v1.2.1
+```
+
+No composition file was edited.
 
 ## Deviations
 
-Recorded at closeout.
+- The GLib adapter is a thin binding over a pure core
+  (`ports/icon-runtime.ts`) because stock-runner tests may not import `gi://`;
+  the pure core is what the tests exercise, and the adapter's cache is
+  typecheck-covered. `runtimeIconProvider(options)` with explicit options builds
+  a fresh provider (tests/tools); only the no-argument call is cached, so the
+  process-wide "read once, warn once" holds for the default.
+- `resolveIcon` was edited only to call the shared `iconWrongSurfaceWarning`
+  helper; its signature, export and message text are unchanged.
+- The `./adapters/*` wildcard already resolved the new file, but an explicit
+  `./adapters/icon-runtime` entry is declared so the subpath is a first-class
+  boundary fact, matching the `kit/desktop/render` precedent.
+
+## Status
+
+Complete on `ticket/REQ-153-runtime-icon-provider`, worktree
+`.worktrees/REQ-153/`, base `d453eb6` (main, `v1.7.1`). Annotated `v1.8.0`
+tagged on the closeout commit and merged fast-forward to `main`; `v1.7.1` is
+never moved. No other-repo edit and no pin edit.

@@ -45,7 +45,42 @@ request (`wallpaper` asked of a group that serves only `dark-glass`) resolves to
 a blank with reason `wrong-surface` and `resolveIcon` warns; it never paints
 another surface's artifact and never uses the ref fallback. `explainIconSource`
 returns the full outcome (`ok`, `source`, `reason`, `key`) when a caller needs to
-know WHY nothing was drawn.
+know WHY nothing was drawn. That registry reads the BUNDLED projection, so it is
+the fallback; the live source is below.
+
+### Runtime icon source (REQ-153)
+
+Every app reads the LIVE manifest the runtime emits at
+`$XDG_STATE_HOME/dotfiles/current/icons/icons.json`; the bundled projection is
+only the pre-converge fallback (a vendored copy goes stale as soon as the corpus
+adds a group — BUG-003 blanked 207 resolutions that way). Import the runtime
+helpers:
+
+```ts
+import {
+  runtimeIconProvider,
+  runtimeResolveIcon,
+  runtimeResolveVariant,
+} from "ags-platform/adapters/icon-runtime"
+
+const icons = runtimeIconProvider() // cached: one read per process
+const source = runtimeResolveIcon(volumeIcon, state) // the platform chain
+const path = runtimeResolveVariant("volume", "dark-glass", "volume-medium")
+```
+
+`runtimeIconProvider(options?)` builds the `IconProvider` from the live bytes
+with the same `readIconManifest` v2 gate and eager `readIconGroup` validation as
+the registry. A missing/unreadable/invalid-JSON/invalid manifest warns ONCE with
+the path and the exact reason and returns `registryProvider`; it never throws
+and never blanks the desktop. `runtimeResolveIcon` / `runtimeResolveVariant`
+route the one chain through it and share the wrong-surface warning text with
+`resolveIcon`; `provider` is an optional last argument for tests/tools. A
+runtime icon re-render restarts AGS, which rebuilds the cached provider. The
+pure half (`createManifestIconProvider`, `manifestArtifactName`,
+`createRuntimeIconProvider`) lives in `ports/icon-provider.ts` /
+`ports/icon-runtime.ts` and runs on a stock runner. `registryProvider` /
+`resolveIcon` stay for compatibility and read only the bundled projection; there
+is no 2-arg `resolve`.
 
 ### Consumer declarations (tool-side, REQ-152)
 
@@ -194,11 +229,16 @@ openers the workbench nests. It is not part of `icons.json`.
 
 ## Releases
 
-Current release: **`v1.7.1`** — consumer icon-usage declarations become a
-tool-side artifact: the typed `IconConsumerDeclaration` and list reader plus the
-per-category surface lint live in `ports/icon-consumers.ts`, and `icons.json` is
-restored byte-for-byte to the `schema_major 2` corpus projection. `v1.7.0` had
-put `consumers` in `icons.json`; the engine's app/platform byte-equality rule
+Current release: **`v1.8.0`** — the runtime icon source: every app resolves
+through the LIVE manifest at `$XDG_STATE_HOME/dotfiles/current/icons/icons.json`
+(`runtimeIconProvider` / `runtimeResolveIcon` / `runtimeResolveVariant`), with
+the bundled projection gated as the fallback, and the pure
+`createManifestIconProvider` / `manifestArtifactName` ported from the bar
+(REQ-153). `v1.7.1` made consumer icon-usage declarations a tool-side artifact:
+the typed `IconConsumerDeclaration` and list reader plus the per-category
+surface lint live in `ports/icon-consumers.ts`, and `icons.json` is restored
+byte-for-byte to the `schema_major 2` corpus projection. `v1.7.0` had put
+`consumers` in `icons.json`; the engine's app/platform byte-equality rule
 (AD-37) makes that the wrong home, because a declaration change would force a
 platform release and every app would bundle data no app reads (BUG-004). `v1.6.0`
 was the desktop panel layer: `descriptor.panels`
