@@ -1,6 +1,5 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
 import {
   ICON_CONTEXTS,
   ICON_CONSUMER_VERSION,
@@ -14,10 +13,9 @@ import {
   lintIconConsumer,
   lintIconConsumers,
   readIconConsumerDeclaration,
-  type IconConsumerDeclaration,
+  readIconConsumerList,
 } from "../ports/icon-consumers.ts"
 import { ICON_SURFACES, type IconGroup } from "../ports/icon-source.ts"
-import { readIconManifest } from "../ports/icon-manifest.ts"
 
 const WALLPAPER_ONLY: IconGroup = {
   surface: "wallpaper",
@@ -100,15 +98,15 @@ test("a valid declaration is typed and round-trips through JSON unchanged", () =
   assert.deepEqual(JSON.parse(JSON.stringify(parsed)), declaration())
 })
 
-test("the declaration id is the map key, not a second opinion", () => {
+test("the expected id is cross-checked against the declaration id", () => {
   assert.equal(readIconConsumerDeclaration(declaration(), "bar").id, "bar")
   assert.throws(
     () => readIconConsumerDeclaration(declaration(), "capture-tool"),
-    /declares id "bar"; the map key and the declaration id must agree/,
+    /declares id "bar"; the expected id and the declaration id must agree/,
   )
   assert.throws(
     () => readIconConsumerDeclaration(declaration({ id: "capture-tool" }), "bar"),
-    /declares id "capture-tool"; the map key and the declaration id must agree/,
+    /declares id "capture-tool"; the expected id and the declaration id must agree/,
   )
 })
 
@@ -416,25 +414,89 @@ test("iconConsumerAllows answers the declared call sites only", () => {
   assert.equal(iconConsumerAllows(parsed, "network", "wallpaper"), false)
 })
 
-test("the shipped consumers declare the evidenced bar and capture-tool refs", () => {
-  const manifest = readIconManifest(
-    JSON.parse(
-      readFileSync(new URL("../icons.json", import.meta.url), "utf8"),
-    ),
+test("a list document aggregates N declarations with one validation", () => {
+  const capture = {
+    version: 1,
+    id: "capture-tool",
+    surfaces: ["dark-glass"],
+    groups: ["capture-tool"],
+    categories: [
+      {
+        label: "Capture controls",
+        context: "panel",
+        groups: ["capture-tool"],
+      },
+    ],
+  }
+  const list = readIconConsumerList({
+    version: 1,
+    consumers: [declaration(), capture],
+  })
+  assert.equal(list.version, ICON_CONSUMER_VERSION)
+  assert.deepEqual(list.consumers.map((consumer) => consumer.id), [
+    "bar",
+    "capture-tool",
+  ])
+  // JSON/YAML-serialisable: the list round-trips unchanged.
+  assert.deepEqual(JSON.parse(JSON.stringify(list)), {
+    version: 1,
+    consumers: [declaration(), capture],
+  })
+
+  // One call lints the aggregate; a bare list is accepted as the collection.
+  const groups = groupLookup({
+    battery: BOTH,
+    volume: BOTH,
+    "capture-tool": DARK_GLASS_ONLY,
+  })
+  assert.deepEqual(lintIconConsumers(list.consumers, groups), [])
+  assert.doesNotThrow(() => assertIconConsumers(list.consumers, groups))
+})
+
+test("a list document refuses a bad version, an empty list and duplicate ids", () => {
+  assert.throws(
+    () => readIconConsumerList({ version: 2, consumers: [declaration()] }),
+    /icons consumer list version 2 is not supported: this contract implements version 1/,
   )
-  const bar: IconConsumerDeclaration | undefined = manifest.consumers.bar
-  const capture: IconConsumerDeclaration | undefined =
-    manifest.consumers["capture-tool"]
-  assert.ok(bar !== undefined)
-  assert.ok(capture !== undefined)
+  assert.throws(
+    () => readIconConsumerList({ version: 1, consumers: [] }),
+    /"consumers" must be a non-empty array of declarations/,
+  )
+  assert.throws(
+    () =>
+      readIconConsumerList({
+        version: 1,
+        consumers: [declaration(), declaration()],
+      }),
+    /icons consumer list declares consumer "bar" twice/,
+  )
+  assert.throws(
+    () => readIconConsumerList([declaration()]),
+    /icons consumer list must be an object with "version" and "consumers"/,
+  )
+  assert.throws(
+    () =>
+      readIconConsumerList({
+        version: 1,
+        consumers: [declaration({ version: 2 })],
+      }),
+    /version 2 is not supported: this contract implements version 1/,
+  )
+})
 
-  assert.equal(iconConsumerAllows(bar, "battery", "wallpaper"), true)
-  assert.equal(iconConsumerAllows(bar, "settings-panel", "dark-glass"), true)
-  assert.equal(iconConsumerAllows(bar, "power-mode", "dark-glass"), true)
-  // A bar group is never declared on a panel surface unless the panel uses it.
-  assert.equal(iconConsumerAllows(bar, "settings-panel", "wallpaper"), false)
-  assert.equal(iconConsumerAllows(bar, "btop", "dark-glass"), false)
-
-  assert.equal(iconConsumerAllows(capture, "capture-tool", "dark-glass"), true)
-  assert.equal(iconConsumerAllows(capture, "capture-tool", "wallpaper"), false)
+test("a list document keeps the per-category surface lint", () => {
+  const broken = {
+    version: 1,
+    id: "broken",
+    surfaces: ["dark-glass"],
+    groups: ["btop"],
+    categories: [{ label: "Panels", context: "panel", groups: ["btop"] }],
+  }
+  const list = readIconConsumerList({ version: 1, consumers: [broken] })
+  const issues = lintIconConsumers(list.consumers, groupLookup({ btop: WALLPAPER_ONLY }))
+  assert.equal(issues.length, 1)
+  assert.match(
+    issues[0]?.message ?? "",
+    /category "Panels" is a "panel" \(icon surface "dark-glass"\) but group "btop" serves \[wallpaper\]/,
+  )
 })

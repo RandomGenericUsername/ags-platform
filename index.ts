@@ -85,6 +85,7 @@ export {
 } from "./ports/icon-manifest";
 export type { IconManifest } from "./ports/icon-manifest";
 
+// --- tool-side consumer declarations (REQ-152/BUG-004): NOT in icons.json ---
 export {
   ICON_CONSUMER_VERSION,
   ICON_CONTEXTS,
@@ -98,11 +99,14 @@ export {
   lintIconConsumer,
   lintIconConsumers,
   readIconConsumerDeclaration,
+  readIconConsumerList,
 } from "./ports/icon-consumers";
 export type {
   IconConsumerCategory,
+  IconConsumerCollection,
   IconConsumerDeclaration,
   IconConsumerIssue,
+  IconConsumerList,
   IconContext,
   SkinSurfaceRole,
 } from "./ports/icon-consumers";

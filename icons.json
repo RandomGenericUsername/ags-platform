@@ -336,89 +336,6 @@
       }
     ]
   },
-  "consumers": {
-    "bar": {
-      "categories": [
-        {
-          "context": "bar",
-          "groups": [
-            "battery",
-            "bluetooth",
-            "btop",
-            "media-controls",
-            "media-transport",
-            "microphone",
-            "network",
-            "power-menu",
-            "settings",
-            "thunderbird",
-            "volume"
-          ],
-          "label": "Bar"
-        },
-        {
-          "context": "panel",
-          "groups": [
-            "battery",
-            "brightness",
-            "power-mode",
-            "settings-panel",
-            "volume"
-          ],
-          "label": "Panels",
-          "opens_from": [
-            "settings",
-            "network",
-            "bluetooth",
-            "battery",
-            "audio-output",
-            "audio-mic"
-          ]
-        }
-      ],
-      "groups": [
-        "battery",
-        "bluetooth",
-        "btop",
-        "brightness",
-        "media-controls",
-        "media-transport",
-        "microphone",
-        "network",
-        "power-menu",
-        "power-mode",
-        "settings",
-        "settings-panel",
-        "thunderbird",
-        "volume"
-      ],
-      "id": "bar",
-      "surfaces": [
-        "wallpaper",
-        "dark-glass"
-      ],
-      "version": 1
-    },
-    "capture-tool": {
-      "categories": [
-        {
-          "context": "panel",
-          "groups": [
-            "capture-tool"
-          ],
-          "label": "Capture controls"
-        }
-      ],
-      "groups": [
-        "capture-tool"
-      ],
-      "id": "capture-tool",
-      "surfaces": [
-        "dark-glass"
-      ],
-      "version": 1
-    }
-  },
   "email-client": {
     "color_mappings": {
       "COLOR_FOREGROUND": "on_backdrop"
@@ -855,7 +772,7 @@
       }
     ]
   },
-  "schemaVersion": 3,
+  "schemaVersion": 2,
   "settings": {
     "bar_mappings": {
       "icon_size": 24,

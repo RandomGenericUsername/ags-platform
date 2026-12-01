@@ -1,5 +1,5 @@
 /**
- * The consumer icon-usage declaration (spine AD-16/AD-21; REQ-152).
+ * The consumer icon-usage declaration (spine AD-16/AD-21; REQ-152, BUG-004).
  *
  * The corpus manifest (`icons.json` groups) says what art exists. It does not
  * say WHICH app paints a group, on which surface, or which panel a category is
@@ -7,6 +7,18 @@
  * (`iconByStateKey("battery", "wallpaper", …)` scattered across widgets), the
  * runtime could not check a call site, and the icon workbench could only guess
  * a tree from whatever the bar emitted.
+ *
+ * THE HOME IS TOOL-SIDE, NOT `icons.json`. A declaration lives beside the
+ * consumer (one declaration per file, conventionally `icon-consumers.yaml` in
+ * the consumer repo), and tools aggregate many with a list document. It is NOT
+ * a section of `icons.json`: the engine enforces that an app tag's `icons.json`
+ * byte-equals the pinned platform artifact (AD-37,
+ * `roles/ags_apps_units/tasks/_verify_unit.yml` and
+ * `roles/verify/tasks/_verify_standalone.yml`), so app-owned declarations there
+ * would force a platform release for every declaration change and make every
+ * app bundle data no app reads. `icons.json` stays the app-facing
+ * `schema_major 2` corpus projection; the icon registry never reads this
+ * module.
  *
  * A consumer declares its usage ONCE, versioned `1`, JSON/YAML-serialisable:
  *
@@ -22,6 +34,14 @@
  *     ]
  *   }
  *
+ * A tool that reads N declaration files reads a list document:
+ *
+ *   { "version": 1, "consumers": [ <declaration>, … ] }
+ *
+ * `readIconConsumerList` validates every declaration with the same reader and
+ * refuses a duplicate consumer id; `lintIconConsumers` accepts the list or a
+ * by-id map.
+ *
  * `context` is the surface role the category is painted in, not a second place
  * to say `surface`: `ICON_SURFACE_FOR_CONTEXT` is the ONE mapping from a skin
  * surface role to the icon surface whose ink is baked into the artifact. That
@@ -36,8 +56,8 @@
  *
  * The flat `groups` list and the category union are cross-checked, and every
  * category group must be declared by the manifest and serve the category's
- * surface. One owner per fact: the id is the map key, the surface is the
- * context, and the usage is the category.
+ * surface. One owner per fact: the declaration `id` is the consumer's identity,
+ * the surface is the context, and the usage is the category.
  *
  * PURE: no `gi://*`, no `ags/*`.
  */
@@ -138,7 +158,7 @@ export interface IconConsumerCategory {
 export interface IconConsumerDeclaration {
   /** The declaration version (`1`). */
   readonly version: typeof ICON_CONSUMER_VERSION
-  /** The consumer id; equal to the `icons.json.consumers` map key. */
+  /** The consumer's own identity; a list document must not repeat it. */
   readonly id: string
   /** Every surface the consumer paints (the union of its category surfaces). */
   readonly surfaces: readonly IconSurface[]
@@ -298,11 +318,11 @@ function readCategory(
 }
 
 /**
- * Validate and type one consumer declaration.
+ * Validate and type one consumer declaration file.
  *
- * `id` is the expected consumer id (the `icons.json.consumers` key). A
- * standalone declaration file passes its own `id`; the manifest gate passes
- * the map key so a declaration cannot answer for another consumer.
+ * `expectedId` is optional: a tool that knows the id from a file name (or a
+ * registry key) passes it so a declaration cannot answer for another consumer;
+ * a plain declaration file passes nothing and its own `id` is authoritative.
  *
  * Throws `IconConsumerError` naming the consumer on any violation.
  */
@@ -340,7 +360,7 @@ export function readIconConsumerDeclaration(
   }
   if (id !== undefined && consumer !== id) {
     throw new IconConsumerError(
-      `consumer ${JSON.stringify(id)} declares id ${JSON.stringify(consumer)}; the map key and the declaration id must agree`,
+      `consumer ${JSON.stringify(id)} declares id ${JSON.stringify(consumer)}; the expected id and the declaration id must agree`,
       id,
     )
   }
@@ -424,6 +444,61 @@ export function readIconConsumerDeclaration(
   })
 }
 
+/** The list document a tool reads when it aggregates N declaration files. */
+export interface IconConsumerList {
+  /** The declaration-contract version the entries implement (`1`). */
+  readonly version: typeof ICON_CONSUMER_VERSION
+  /** Every declaration, in file order; ids are unique. */
+  readonly consumers: readonly IconConsumerDeclaration[]
+}
+
+/**
+ * Validate and type a consumer list document:
+ *
+ *   { "version": 1, "consumers": [ <declaration>, … ] }
+ *
+ * This is the one-call aggregate for a tool that reads N declaration files
+ * (each file is `readIconConsumerDeclaration`). Every declaration passes the
+ * same shape/cross-check rules, and a duplicate consumer id is refused: two
+ * files cannot answer for the same consumer.
+ */
+export function readIconConsumerList(value: unknown): IconConsumerList {
+  if (!isRecord(value)) {
+    throw new IconConsumerError(
+      "icons consumer list must be an object with \"version\" and \"consumers\"",
+    )
+  }
+  if (value.version !== ICON_CONSUMER_VERSION) {
+    throw new IconConsumerError(
+      `icons consumer list version ${JSON.stringify(value.version)} is not supported: this contract implements version ${ICON_CONSUMER_VERSION}`,
+    )
+  }
+  if (!Array.isArray(value.consumers) || value.consumers.length === 0) {
+    throw new IconConsumerError(
+      `icons consumer list "consumers" must be a non-empty array of declarations`,
+    )
+  }
+
+  const consumers: IconConsumerDeclaration[] = []
+  const ids = new Set<string>()
+  for (const raw of value.consumers) {
+    const declaration = readIconConsumerDeclaration(raw)
+    if (ids.has(declaration.id)) {
+      throw new IconConsumerError(
+        `icons consumer list declares consumer ${JSON.stringify(declaration.id)} twice`,
+        declaration.id,
+      )
+    }
+    ids.add(declaration.id)
+    consumers.push(declaration)
+  }
+
+  return Object.freeze({
+    version: ICON_CONSUMER_VERSION,
+    consumers: Object.freeze(consumers) as readonly IconConsumerDeclaration[],
+  })
+}
+
 type GroupLookup =
   | Readonly<Record<string, IconGroup>>
   | ReadonlyMap<string, IconGroup>
@@ -477,13 +552,31 @@ export function lintIconConsumer(
   return issues
 }
 
-/** Lint every consumer declaration in a manifest. */
+/**
+ * A set of declarations: the by-id map form or a bare list (e.g.
+ * `readIconConsumerList(value).consumers`).
+ */
+export type IconConsumerCollection =
+  | Readonly<Record<string, IconConsumerDeclaration>>
+  | readonly IconConsumerDeclaration[]
+
+function declarationsOf(
+  consumers: IconConsumerCollection,
+): readonly IconConsumerDeclaration[] {
+  return Array.isArray(consumers)
+    ? (consumers as readonly IconConsumerDeclaration[])
+    : Object.values(
+        consumers as Readonly<Record<string, IconConsumerDeclaration>>,
+      )
+}
+
+/** Lint every declaration in a collection (all issues, declaration order). */
 export function lintIconConsumers(
-  consumers: Readonly<Record<string, IconConsumerDeclaration>>,
+  consumers: IconConsumerCollection,
   groups: GroupLookup,
 ): readonly IconConsumerIssue[] {
   const issues: IconConsumerIssue[] = []
-  for (const declaration of Object.values(consumers)) {
+  for (const declaration of declarationsOf(consumers)) {
     issues.push(...lintIconConsumer(declaration, groups))
   }
   return issues
@@ -491,7 +584,7 @@ export function lintIconConsumers(
 
 /** Throw the first surface-lint issue as an `IconConsumerError`. */
 export function assertIconConsumers(
-  consumers: Readonly<Record<string, IconConsumerDeclaration>>,
+  consumers: IconConsumerCollection,
   groups: GroupLookup,
 ): void {
   const [issue] = lintIconConsumers(consumers, groups)

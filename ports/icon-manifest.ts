@@ -1,27 +1,18 @@
 /**
- * The icon consumer-manifest gate (spine AD-16/AD-21; REQ-149, REQ-152).
+ * The icon consumer-manifest gate (spine AD-16/AD-21; REQ-149).
  *
  * `icons.json` is the artifact the AGS icon registry reads: the `schema_major`
- * projection of the `dotfiles-assets` icon corpus plus the consumer
- * declarations the runtime projects into it. Three things live here, all pure
- * so they run without GTK:
+ * projection of the `dotfiles-assets` icon corpus. Two things live here, both
+ * pure so they run without GTK:
  *
  * 1. THE VERSION GATE. The artifact's reserved top-level `schemaVersion` is the
- *    manifest's `schema_major`. This consumer implements 3 (`surface` is a
+ *    corpus's `schema_major`. This consumer implements 2 (`surface` is a
  *    declared group dimension, `serves` lists every surface, `system-*` rows are
- *    retired, and `consumers` declares who paints which group where). A
- *    `schema_major 2` manifest has no consumer declarations, and a
- *    `schema_major 1` manifest has no surface declarations, so both are
- *    rejected with a named error instead of being half-read: the alternative
+ *    retired). A `schema_major 1` manifest has no surface declarations, so it
+ *    is rejected with a named error instead of being half-read: the alternative
  *    is a registry that silently resolves the wrong ink forever.
  *
- * 2. THE CONSUMER SECTION. `consumers` is the second reserved top-level key,
- *    never a group: it is split off and validated/typed by
- *    `readIconConsumerDeclaration` (`ports/icon-consumers.ts`), so a group
- *    called `consumers` can never appear and a malformed declaration fails at
- *    import with the consumer named.
- *
- * 3. THE GROUP VIEW. `readIconGroup` validates the subset the resolution chain
+ * 2. THE GROUP VIEW. `readIconGroup` validates the subset the resolution chain
  *    reads (surface / serves / styles / surface_styles / variants) and returns
  *    it typed, so the chain never touches unvalidated JSON.
  *
@@ -44,13 +35,9 @@ import {
   type IconSurface,
   type IconVariant,
 } from "./icon-source.ts"
-import {
-  readIconConsumerDeclaration,
-  type IconConsumerDeclaration,
-} from "./icon-consumers.ts"
 
-/** The `schema_major` this consumer implements (bumped with the manifest). */
-export const ICON_MANIFEST_SCHEMA_VERSION = 3
+/** The `schema_major` this consumer implements (bumped with the corpus). */
+export const ICON_MANIFEST_SCHEMA_VERSION = 2
 
 /** A manifest that fails the gate. Named so a catch can tell it from a bug. */
 export class IconManifestError extends Error {
@@ -60,14 +47,9 @@ export class IconManifestError extends Error {
   }
 }
 
-/**
- * The gated manifest: the version, the consumer declarations and the named
- * groups. Both reserved keys (`schemaVersion`, `consumers`) are split off so
- * neither can be mistaken for a group.
- */
+/** The gated manifest: the version plus the named groups (version split off). */
 export interface IconManifest {
   readonly schemaVersion: number
-  readonly consumers: Readonly<Record<string, IconConsumerDeclaration>>
   readonly groups: Readonly<Record<string, unknown>>
 }
 
@@ -76,36 +58,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Validate the reserved `consumers` section (shape only; the surface lint
- * needs the parsed groups and runs in the registry/`lintIconConsumers`).
- * Absent is the empty map, so a bare corpus projection still gates.
- */
-function readConsumers(
-  value: unknown,
-): Readonly<Record<string, IconConsumerDeclaration>> {
-  if (value === undefined) return Object.freeze({})
-  if (!isRecord(value)) {
-    throw new IconManifestError(
-      `icons manifest "consumers" must be an object of consumer id -> declaration`,
-    )
-  }
-  const consumers: Record<string, IconConsumerDeclaration> = {}
-  for (const [id, raw] of Object.entries(value)) {
-    try {
-      consumers[id] = readIconConsumerDeclaration(raw, id)
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error)
-      throw new IconManifestError(`icons manifest "consumers": ${detail}`)
-    }
-  }
-  return Object.freeze(consumers)
-}
-
-/**
- * Apply the version gate, validate the reserved `consumers` section and split
- * both reserved keys off the group map. Throws `IconManifestError` when the
- * artifact is not an object, has no integer version, carries a version this
- * consumer does not implement, or declares a malformed consumer.
+ * Apply the version gate and split the reserved `schemaVersion` key off the
+ * group map. Throws `IconManifestError` when the artifact is not an object, has
+ * no integer version, or carries a version this consumer does not implement.
  */
 export function readIconManifest(
   data: unknown,
@@ -113,7 +68,7 @@ export function readIconManifest(
 ): IconManifest {
   if (!isRecord(data)) {
     throw new IconManifestError(
-      `icons manifest must be a JSON object of groups plus "schemaVersion" and optional "consumers", got ${Array.isArray(data) ? "an array" : typeof data}`,
+      `icons manifest must be a JSON object of groups plus "schemaVersion", got ${Array.isArray(data) ? "an array" : typeof data}`,
     )
   }
 
@@ -121,25 +76,22 @@ export function readIconManifest(
   if (typeof version !== "number" || !Number.isInteger(version)) {
     throw new IconManifestError(
       `icons manifest carries no integer "schemaVersion": this consumer implements schema_major ${expected}` +
-        ` (a version-less or schema_major 1 manifest is retired - re-emit it with the consumer projection)`,
+        ` (a version-less or schema_major 1 manifest is retired - re-emit it from dotfiles-assets v1.0.0)`,
     )
   }
   if (version !== expected) {
     throw new IconManifestError(
       `icons manifest schemaVersion ${version} is not supported: this consumer implements schema_major ${expected}` +
         (version < expected
-          ? ` (v${version} has no consumer declarations; re-emit the manifest with the schema_major ${expected} consumer projection)`
-          : ` (the consumer is older than the manifest; bump ags-platform, do not downgrade the manifest)`),
+          ? ` (v${version} has no surface declarations; re-emit the manifest from dotfiles-assets v1.0.0)`
+          : ` (the consumer is older than the corpus; bump ags-platform, do not downgrade the manifest)`),
     )
   }
 
-  const consumers = readConsumers(data.consumers)
   const groups = Object.fromEntries(
-    Object.entries(data).filter(
-      ([name]) => name !== "schemaVersion" && name !== "consumers",
-    ),
+    Object.entries(data).filter(([name]) => name !== "schemaVersion"),
   )
-  return { schemaVersion: version, consumers, groups }
+  return { schemaVersion: version, groups }
 }
 
 function readServes(
