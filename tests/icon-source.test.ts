@@ -21,7 +21,7 @@ function fixture(name: string): unknown {
   )
 }
 
-const manifest = readIconManifest(fixture("icon-manifest-v2.json"))
+const manifest = readIconManifest(fixture("icon-manifest-v3.json"))
 
 /**
  * A manifest-backed provider: the same decisions the real registry makes, with

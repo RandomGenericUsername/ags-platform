@@ -85,6 +85,28 @@ export {
 } from "./ports/icon-manifest";
 export type { IconManifest } from "./ports/icon-manifest";
 
+export {
+  ICON_CONSUMER_VERSION,
+  ICON_CONTEXTS,
+  ICON_SURFACE_FOR_CONTEXT,
+  IconConsumerError,
+  SKIN_SURFACE_ROLES,
+  assertIconConsumers,
+  iconConsumerAllows,
+  iconSurfaceForContext,
+  isIconContext,
+  lintIconConsumer,
+  lintIconConsumers,
+  readIconConsumerDeclaration,
+} from "./ports/icon-consumers";
+export type {
+  IconConsumerCategory,
+  IconConsumerDeclaration,
+  IconConsumerIssue,
+  IconContext,
+  SkinSurfaceRole,
+} from "./ports/icon-consumers";
+
 export { createPreferences } from "./ports/preferences";
 export type { Preferences, PreferencesSource } from "./ports/preferences";
 

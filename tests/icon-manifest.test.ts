@@ -7,6 +7,8 @@ import {
   readIconGroup,
   readIconManifest,
 } from "../ports/icon-manifest.ts"
+import { lintIconConsumers } from "../ports/icon-consumers.ts"
+import type { IconGroup } from "../ports/icon-source.ts"
 
 function fixture(name: string): unknown {
   return JSON.parse(
@@ -14,16 +16,37 @@ function fixture(name: string): unknown {
   )
 }
 
-test("a schema_major 2 manifest is accepted and the version is split off", () => {
-  const manifest = readIconManifest(fixture("icon-manifest-v2.json"))
-  assert.equal(ICON_MANIFEST_SCHEMA_VERSION, 2)
-  assert.equal(manifest.schemaVersion, 2)
+test("a schema_major 3 manifest is accepted and both reserved sections are split off", () => {
+  const manifest = readIconManifest(fixture("icon-manifest-v3.json"))
+  assert.equal(ICON_MANIFEST_SCHEMA_VERSION, 3)
+  assert.equal(manifest.schemaVersion, 3)
   assert.deepEqual(Object.keys(manifest.groups).sort(), [
     "power-menu",
     "volume",
     "wlogout",
   ])
   assert.equal("schemaVersion" in manifest.groups, false)
+  assert.equal("consumers" in manifest.groups, false)
+  assert.deepEqual(Object.keys(manifest.consumers).sort(), ["bar", "session"])
+  assert.equal(manifest.consumers.bar?.id, "bar")
+  assert.deepEqual(manifest.consumers.bar?.surfaces, ["wallpaper", "dark-glass"])
+})
+
+test("a schema_major 2 manifest is rejected for having no consumer declarations", () => {
+  assert.throws(
+    () => readIconManifest(fixture("icon-manifest-v2.json")),
+    (error: unknown) => {
+      assert.ok(error instanceof IconManifestError)
+      assert.match(error.message, /schemaVersion 2 is not supported/)
+      assert.match(error.message, /implements schema_major 3/)
+      assert.match(error.message, /v2 has no consumer declarations/)
+      assert.match(
+        error.message,
+        /re-emit the manifest with the schema_major 3 consumer projection/,
+      )
+      return true
+    },
+  )
 })
 
 test("a schema_major 1 manifest is rejected with a clear error", () => {
@@ -32,8 +55,8 @@ test("a schema_major 1 manifest is rejected with a clear error", () => {
     (error: unknown) => {
       assert.ok(error instanceof IconManifestError)
       assert.match(error.message, /schemaVersion 1 is not supported/)
-      assert.match(error.message, /implements schema_major 2/)
-      assert.match(error.message, /re-emit the manifest from dotfiles-assets v1\.0\.0/)
+      assert.match(error.message, /implements schema_major 3/)
+      assert.match(error.message, /has no consumer declarations/)
       return true
     },
   )
@@ -45,7 +68,7 @@ test("a version-less manifest is rejected as retired", () => {
     (error: unknown) => {
       assert.ok(error instanceof IconManifestError)
       assert.match(error.message, /no integer "schemaVersion"/)
-      assert.match(error.message, /re-emit it from dotfiles-assets v1\.0\.0/)
+      assert.match(error.message, /re-emit it with the consumer projection/)
       return true
     },
   )
@@ -53,15 +76,48 @@ test("a version-less manifest is rejected as retired", () => {
 
 test("a non-object and a future version are rejected", () => {
   assert.throws(() => readIconManifest(null), IconManifestError)
-  assert.throws(() => readIconManifest([{ schemaVersion: 2 }]), IconManifestError)
+  assert.throws(() => readIconManifest([{ schemaVersion: 3 }]), IconManifestError)
   assert.throws(
-    () => readIconManifest({ schemaVersion: "2" }),
+    () => readIconManifest({ schemaVersion: "3" }),
     /no integer "schemaVersion"/,
   )
   assert.throws(
-    () => readIconManifest({ schemaVersion: 3 }),
+    () => readIconManifest({ schemaVersion: 4 }),
     /bump ags-platform, do not downgrade the manifest/,
   )
+})
+
+test("the consumers section is validated as part of the gate", () => {
+  assert.throws(
+    () => readIconManifest({ schemaVersion: 3, consumers: [] }),
+    /"consumers" must be an object of consumer id -> declaration/,
+  )
+  assert.throws(
+    () =>
+      readIconManifest({
+        schemaVersion: 3,
+        consumers: {
+          bar: {
+            version: 1,
+            id: "not-bar",
+            surfaces: ["wallpaper"],
+            groups: ["volume"],
+            categories: [{ label: "Bar", context: "bar", groups: ["volume"] }],
+          },
+        },
+      }),
+    /map key and the declaration id must agree/,
+  )
+  assert.throws(
+    () =>
+      readIconManifest({
+        schemaVersion: 3,
+        consumers: { bar: { version: 2, id: "bar" } },
+      }),
+    /icons manifest "consumers": consumer "bar" version 2 is not supported/,
+  )
+  // An absent section is the empty map, so a bare corpus projection still gates.
+  assert.deepEqual(readIconManifest({ schemaVersion: 3 }).consumers, {})
 })
 
 test("a group must declare a legal surface and serves", () => {
@@ -266,15 +322,20 @@ test("a styled group's rows must declare a declared style", () => {
   )
 })
 
-test("the shipped icons.json is the schema_major 2 projection of the corpus", () => {
+test("the shipped icons.json is the schema_major 3 projection with consumer declarations", () => {
   const raw = JSON.parse(
     readFileSync(new URL("../icons.json", import.meta.url), "utf8"),
-  ) as { schemaVersion?: unknown }
+  ) as { schemaVersion?: unknown; consumers?: unknown }
   assert.equal(raw.schemaVersion, ICON_MANIFEST_SCHEMA_VERSION)
 
   const manifest = readIconManifest(raw)
   const names = Object.keys(manifest.groups)
-  assert.deepEqual(names, Object.keys(raw).filter((key) => key !== "schemaVersion"))
+  assert.deepEqual(
+    names,
+    Object.keys(raw).filter(
+      (key) => key !== "schemaVersion" && key !== "consumers",
+    ),
+  )
 
   const multiSurface: string[] = []
   let rows = 0
@@ -353,4 +414,20 @@ test("the shipped icons.json is the schema_major 2 projection of the corpus", ()
     false,
     "no system-* group",
   )
+
+  // REQ-152: `consumers` is the second reserved key, typed by the gate and
+  // linted against the shipped groups. The composition's known consumers are
+  // `bar` (wallpaper + dark-glass) and `capture-tool` (dark-glass only).
+  assert.deepEqual(Object.keys(manifest.consumers).sort(), [
+    "bar",
+    "capture-tool",
+  ])
+  assert.deepEqual(manifest.consumers.bar?.surfaces, ["wallpaper", "dark-glass"])
+  assert.deepEqual(manifest.consumers["capture-tool"]?.surfaces, ["dark-glass"])
+
+  const groupMap = new Map<string, IconGroup>()
+  for (const name of names) {
+    groupMap.set(name, readIconGroup(manifest.groups[name], name))
+  }
+  assert.deepEqual(lintIconConsumers(manifest.consumers, groupMap), [])
 })
