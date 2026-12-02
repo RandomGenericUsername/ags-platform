@@ -130,6 +130,50 @@ export type {
   SkinSurfaceRole,
 } from "./ports/icon-consumers";
 
+// --- the consumer manifest (doc 118): structure, slots and panel elements ---
+// The old icon-consumers declaration above stays as the LEGACY bench/engine
+// contract until the migration; new consumers author this manifest.
+export {
+  CONSUMER_ELEMENT_KINDS,
+  CONSUMER_MANIFEST_VERSION,
+  CONSUMER_REGISTRY_KEYS,
+  ConsumerManifestError,
+  isConsumerElementKind,
+  lintConsumerManifest,
+  lintConsumerNames,
+  readConsumerManifest,
+  readConsumerRegistry,
+} from "./ports/consumer-manifest";
+export type {
+  ConsumerButtonElement,
+  ConsumerComponentElement,
+  ConsumerDisclosureElement,
+  ConsumerElement,
+  ConsumerElementKind,
+  ConsumerEmptyElement,
+  ConsumerFooterRowElement,
+  ConsumerHeroElement,
+  ConsumerIconBinding,
+  ConsumerIconElement,
+  ConsumerIconGroups,
+  ConsumerIconToggleElement,
+  ConsumerManifest,
+  ConsumerManifestIssue,
+  ConsumerPanel,
+  ConsumerRegistry,
+  ConsumerRegistryKey,
+  ConsumerRowElement,
+  ConsumerScript,
+  ConsumerSectionHeaderElement,
+  ConsumerSegmentOption,
+  ConsumerSegmentedElement,
+  ConsumerSliderElement,
+  ConsumerSlot,
+  ConsumerSlotBase,
+  ConsumerSwitchElement,
+  ConsumerTrigger,
+} from "./ports/consumer-manifest";
+
 export { createPreferences } from "./ports/preferences";
 export type { Preferences, PreferencesSource } from "./ports/preferences";
 

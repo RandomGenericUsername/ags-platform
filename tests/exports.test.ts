@@ -23,6 +23,7 @@ test("the package boundary declares the entry point and subpaths", () => {
     "./kit/desktop/render",
     "./kit/desktop/style.css",
     "./ports/*",
+    "./ports/consumer-manifest",
   ])
 })
 
@@ -30,6 +31,7 @@ test("every declared export resolves to a file in the package", () => {
   const samples: Record<string, string> = {
     ".": "",
     "./ports/*": "event-client",
+    "./ports/consumer-manifest": "consumer-manifest",
     "./adapters/*": "icon",
     "./adapters/icon-runtime": "icon-runtime",
     "./conformance/*": "app-conformance",

@@ -1,5 +1,11 @@
 /**
- * The consumer icon-usage declaration (spine AD-16/AD-21; REQ-152, BUG-004).
+ * LEGACY: the consumer icon-usage declaration (spine AD-16/AD-21; REQ-152,
+ * BUG-004).
+ *
+ * @deprecated The authored declaration is superseded by the per-app consumer
+ * manifest in `./consumer-manifest.ts` (doc 118). This module stays for the
+ * deployed bench and engine until the migration completes; new consumers use
+ * `readConsumerManifest` and never bind icons through this list.
  *
  * The corpus manifest (`icons.json` groups) says what art exists. It does not
  * say WHICH app paints a group, on which surface, or which panel a category is
