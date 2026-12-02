@@ -315,44 +315,102 @@ test("the shipped icons.json is the schema_major 2 projection of the corpus", ()
       multiSurface.push(name)
     }
   }
-  // The surface dimension replaced the system-* duplicates. v1.2.0 also makes
-  // the bar's brightness glyph and media strip legal on the wallpaper, so the
-  // multi-surface inventory is exactly these nine groups.
+  // dotfiles-assets v1.5.0: the family corpus. One group per concept; the
+  // multi-surface inventory is exactly the families that draw on more than one
+  // surface (power-menu is the one that draws on `solid`, not `dark-glass`).
   assert.deepEqual(
     multiSurface.sort(),
     [
       "battery",
       "bluetooth",
       "brightness",
-      "media-controls",
-      "media-transport",
-      "media-transport-panel",
+      "media",
       "microphone",
       "power-menu",
+      "settings",
       "volume",
+      "wifi",
     ],
     `unexpected multi-surface groups: ${multiSurface.join(", ")}`,
   )
-  // dotfiles-assets v1.1.0: 130 -> 132 rows (bluetooth's two badge rows);
-  // v1.2.0 adds served surfaces only, so the row count and names hold.
-  assert.equal(rows, 132, `the corpus has 132 rows, got ${rows}`)
+  // The family corpus: 27 groups, 111 rows (was 132 before the v1.5.0 merge).
+  assert.equal(names.length, 27, `the corpus has 27 groups, got ${names.length}`)
+  assert.equal(rows, 111, `the corpus has 111 rows, got ${rows}`)
 
-  // v1.2.0: the four groups the bar paints over the wallpaper declare both
-  // surfaces. Their refs used to blank with `wrong-surface` in the bundled
-  // pre-converge fallback.
-  for (const name of [
-    "brightness",
-    "media-controls",
-    "media-transport",
-    "media-transport-panel",
-  ]) {
+  for (const name of multiSurface) {
     const group = readIconGroup(manifest.groups[name], name)
     assert.deepEqual(
       group.serves,
-      ["wallpaper", "dark-glass"],
-      `${name} must serve wallpaper and dark-glass`,
+      name === "power-menu"
+        ? ["wallpaper", "solid"]
+        : ["wallpaper", "dark-glass"],
+      `${name} serves the surfaces its family draws on`,
     )
   }
+
+  // Every row sits at the canonical `<group>/<state>/<style>/icon.svg` path.
+  // The style defaults to `default` for unstyled groups, and the state to the
+  // row name; a styled family names both.
+  for (const name of names) {
+    const rawGroup = manifest.groups[name] as {
+      variants?: readonly {
+        name?: unknown
+        state?: unknown
+        style?: unknown
+        template?: unknown
+      }[]
+    }
+    for (const variant of rawGroup.variants ?? []) {
+      assert.equal(typeof variant.name, "string")
+      const state = variant.state ?? variant.name
+      const style = variant.style ?? "default"
+      assert.equal(
+        variant.template,
+        `${name}/${String(state)}/${String(style)}/icon.svg`,
+        `${name}/${String(variant.name)} must use the canonical template path`,
+      )
+    }
+  }
+
+  // v1.5.0 removes the ink pins: no group or row may carry a foreground/join
+  // token (the surface owns the ink and the skin owns the palette value).
+  const inkPins: string[] = []
+  for (const name of names) {
+    const rawGroup = manifest.groups[name] as {
+      color_mappings?: Record<string, unknown>
+      variants?: readonly { color_mappings?: Record<string, unknown> }[]
+    }
+    const mappings = [
+      rawGroup.color_mappings,
+      ...(rawGroup.variants ?? []).map((variant) => variant.color_mappings),
+    ]
+    for (const mapping of mappings) {
+      for (const token of Object.keys(mapping ?? {})) {
+        if (token === "COLOR_FOREGROUND" || token === "COLOR_JOIN") {
+          inkPins.push(`${name}:${token}`)
+        }
+      }
+    }
+  }
+  assert.deepEqual(inkPins, [], "the corpus carries no ink pins")
+
+  // v1.5.0: the Wi-Fi family is ONE group with `bare`/`badge` styles and the
+  // four signal states; the panel's badge row lives in the same family.
+  const wifi = readIconGroup(manifest.groups["wifi"], "wifi")
+  assert.deepEqual(wifi.styles, ["bare", "badge"])
+  assert.deepEqual(wifi.surface_styles, {
+    wallpaper: "bare",
+    "dark-glass": "badge",
+  })
+  assert.deepEqual(
+    [...new Set(wifi.variants.map((variant) => variant.state))].sort(),
+    ["full", "high", "low", "medium"],
+  )
+  const wifiBadge = wifi.variants.find(
+    (variant) => variant.name === "full-badge",
+  )
+  assert.equal(wifiBadge?.state, "full")
+  assert.equal(wifiBadge?.style, "badge")
 
   // The one bluetooth category keeps both drawings and the surface map that
   // chooses between them; the projection carries all three fields.

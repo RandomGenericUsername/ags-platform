@@ -135,16 +135,17 @@ test("bluetooth renders its rune on wallpaper and its badge on dark-glass", () =
   if (!wrong.ok) assert.equal(wrong.reason, "wrong-surface")
 })
 
-test("v1.2.0's wallpaper-painted groups resolve on both surfaces", () => {
-  // The bar's brightness glyph and media strip paint over the wallpaper, so
-  // dotfiles-assets v1.2.0 makes these four groups serve wallpaper AND
-  // dark-glass. The bundled manifest is the pre-converge fallback: with the
-  // stale v1.1.0 projection one side of every pair blanked (`wrong-surface`).
+test("v1.5.0's multi-surface families resolve on both surfaces", () => {
+  // The family corpus makes the bar-painted glyphs legal on the wallpaper as
+  // well as the dark-glass panel. The bundled manifest is the pre-converge
+  // fallback: a stale projection would blank one side of every pair.
   const cases: readonly (readonly [string, string, string])[] = [
+    ["battery", "battery-50", "battery-50"],
     ["brightness", "default", "brightness"],
-    ["media-controls", "shuffle", "media-controls-shuffle"],
-    ["media-transport", "play", "media-transport-play"],
-    ["media-transport-panel", "play", "media-transport-panel-play"],
+    ["media", "play", "media-transport-play"],
+    ["microphone", "mic-on", "microphone-mic-on"],
+    ["settings", "default", "status-bar-settings"],
+    ["volume", "medium", "volume-medium"],
   ]
   for (const [group, row, stem] of cases) {
     const data = readIconGroup(shipped.groups[group], group)
@@ -170,6 +171,10 @@ test("v1.2.0's wallpaper-painted groups resolve on both surfaces", () => {
     assert.equal(solid.ok, false)
     if (!solid.ok) assert.equal(solid.reason, "wrong-surface")
   }
+
+  // power-menu is the multi-surface family that draws on solid instead.
+  const powerMenu = readIconGroup(shipped.groups["power-menu"], "power-menu")
+  assert.deepEqual(powerMenu.serves, ["wallpaper", "solid"])
 })
 
 test("a direct variant ref also takes the surface's style", () => {
@@ -188,23 +193,31 @@ test("a direct variant ref also takes the surface's style", () => {
 })
 
 test("a styled group without surface_styles resolves styles[0]", () => {
-  // `network` declares [default, bold, rounded] but no surface map, so every
-  // surface renders the default style - the bold row is never inferred.
-  const network = readIconGroup(shipped.groups["network"], "network")
-  assert.deepEqual(network.styles, ["default", "bold", "rounded"])
-  assert.equal(network.surface_styles, undefined)
-  assert.equal(iconStyleForSurface(network, "wallpaper"), "default")
+  // `media` declares [bare, filled] but no surface map, so every surface
+  // renders the bare style - the filled drawing is never inferred.
+  const media = readIconGroup(shipped.groups["media"], "media")
+  assert.deepEqual(media.styles, ["bare", "filled"])
+  assert.equal(media.surface_styles, undefined)
+  assert.equal(iconStyleForSurface(media, "wallpaper"), "bare")
+  assert.equal(iconStyleForSurface(media, "dark-glass"), "bare")
 
   const resolution = explainIconSource(
     shippedProvider,
-    iconByStateKey<{ key: string }>("network", "wallpaper", (s) => s.key),
-    { key: "wifi-full" },
+    iconByVariant<Record<string, never>>("media", "wallpaper", () => "play"),
+    {},
   )
   assert.equal(resolution.ok, true)
   assert.deepEqual(resolution.source, {
     kind: "file",
-    path: "/state/dotfiles/current/icons/wifi-full-default.svg",
+    path: "/state/dotfiles/current/icons/media-transport-play@wallpaper.svg",
   })
+
+  // The filled panel row still exists, but only an explicit style finds it.
+  const filled = media.variants.find(
+    (variant) => variant.name === "play-filled",
+  )
+  assert.equal(filled?.state, "play")
+  assert.equal(filled?.style, "filled")
 })
 
 test("a single-surface group keeps today's unprefixed artifact", () => {
