@@ -9,6 +9,64 @@ and `v0.2.0`); consumers pin the tag, not the manifest field.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-02
+
+Minor release: the platform owns the typed per-app consumer manifest (doc 118
+§4) and the vendored corpus moves to the `dotfiles-assets v1.5.0` family
+projection. Ticket: [`REQ-154`](./tickets/REQ-154-consumer-manifest-v1/ticket.md).
+
+### Added
+
+- **`ports/consumer-manifest.ts`** — the typed contract the bar and the icon
+  bench consume: `ConsumerManifest`, `ConsumerSlot` (exactly one of a registered
+  `state` or a literal `variant`), `ConsumerPanel` with a resolving
+  `trigger { slot, open }` and optional `parent`/`visibleWhen`, the standard
+  `ConsumerElement` catalog (`row`, `icon`, `slider`, `switch`, `icon-toggle`,
+  `button`, `disclosure`, `section-header`, `hero`, `segmented`, `empty`,
+  `footer-row`) plus the bespoke `component`, and `ConsumerScript` for non-AGS
+  file consumers. Icon-bearing elements bind inline (`group`/`surface` +
+  `state`/`variant`) or by `slot` reference, never both.
+- **`readConsumerManifest`** — version/id validation, one id namespace for
+  slots/panels/elements, exactly-one state/variant, trigger and parent
+  resolution (including cycles), the closed element catalog, and unknown-key
+  refusal at every level.
+- **`readConsumerRegistry` / `lintConsumerNames`** — the app's build-time
+  `{states, values, conditions, actions}` artifact and the code-seam lint: a
+  typo in a manifest name is a test failure, not a blank glyph.
+- **`lintConsumerManifest`** — corpus lint: every slot/element group exists,
+  serves the declared surface, declares the named style and literal variant;
+  every script group/variant exists.
+- Explicit `ags-platform/ports/consumer-manifest` subpath in `package.json`,
+  re-exports from `index.ts`, and exports-gate coverage.
+
+### Changed
+
+- **`ports/icon-consumers.ts` is LEGACY.** The tool-side `icon-consumers.yaml`
+  declaration stays available (and unchanged in behavior) for the deployed
+  bench/engine until the migration, but is marked `@deprecated`; new consumers
+  author `icon-consumer.yaml` and read it with `readConsumerManifest`.
+- **`icons.json` refreshed to the `dotfiles-assets v1.5.0` projection.** The
+  family corpus is 27 groups / 111 rows (was 132), every row at
+  `<group>/<state>/<style>/icon.svg`, wifi is one family with `bare`/`badge`
+  styles and `full`/`high`/`medium`/`low` states, and no row or group carries a
+  `COLOR_FOREGROUND`/`COLOR_JOIN` ink pin. Byte-exact vendored copy: 28,173
+  bytes, sha256 `fb91d5890e72ac1ed852445dba2526149ac7feb55827735128c66cc21506d76a`.
+- Shipped-projection tests moved to the v1.5.0 inventory: derived group/row
+  counts, the actual nine multi-surface families, canonical template paths,
+  zero ink pins, and the wifi/bluetooth `surface_styles` maps. The schema_major
+  2 gate is unchanged (v1 rejected, v3 rejected).
+
+### Tests
+
+- 17 new pure tests for the manifest/registry contract: a bar-shaped fixture
+  (slots, panels, nested disclosure, slot-referencing row, scripts), every
+  refusal case (duplicate ids, state+variant, missing trigger, unknown kind,
+  unknown key, slot/inline mix, unresolved/cyclic parent, missing group, wrong
+  surface, bad style, missing literal/script variant, missing registry name),
+  the registry reader, and a no-`gi://`/no-`ags` purity check.
+- `make test exports typecheck-tests typecheck` green: 252 tests pass, exports
+  gate 2/2, 0 pure-test type errors, 0 errors in the ags-platform tree.
+
 ## [1.8.1] - 2026-12-01
 
 Corrective release: a consumer category may declare its surface explicitly.

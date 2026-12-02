@@ -37,6 +37,7 @@
 - [REQ-151-desktop-panels/ticket.md](./REQ-151-desktop-panels/ticket.md) — Desktop panels: every bar popup as a shared kit component + descriptor section | `done` | tag: v1.6.0 | worktree: .worktrees/REQ-151/ | branch: ticket/REQ-151-desktop-panels
 - [REQ-152-icon-consumer-declaration/ticket.md](./REQ-152-icon-consumer-declaration/ticket.md) — Consumer icon-usage declarations: schemaVersion 3 gate, surface lint, skin/icon surface contract | `done` | tag: v1.7.0 (manifest half superseded by BUG-004) | worktree: .worktrees/REQ-152/ | branch: ticket/REQ-152-icon-consumer-declaration
 - [REQ-153-runtime-icon-provider/ticket.md](./REQ-153-runtime-icon-provider/ticket.md) — Runtime icon provider: the live manifest is every app's source, the bundled copy a gated fallback | `done` | tag: v1.8.0 | worktree: .worktrees/REQ-153/ | branch: ticket/REQ-153-runtime-icon-provider
+- [REQ-154-consumer-manifest-v1/ticket.md](./REQ-154-consumer-manifest-v1/ticket.md) — Per-app consumer manifest: typed slots/panels/elements + registry seam + the dotfiles-assets v1.5.0 projection | `done` | tag: v1.9.0 | worktree: .worktrees/REQ-154/ | branch: ticket/REQ-154-consumer-manifest-v1
 
 ## Bugs
 
