@@ -9,6 +9,49 @@ and `v0.2.0`); consumers pin the tag, not the manifest field.
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-03
+
+Patch release: one shared loader for the per-app consumer manifest, so every app
+reads the runtime projection first and falls back to its bundled copy. Ticket:
+[`REQ-155`](./tickets/REQ-155-consumer-runtime/ticket.md).
+
+### Added
+
+- **`ports/consumer-runtime.ts`** — the pure loader:
+  `loadRuntimeConsumerManifest(data, bundled, id?)` validates the runtime
+  projection with `readConsumerManifest` and returns
+  `{ manifest, source: "runtime" }`; a missing or invalid runtime copy returns
+  the validated bundled manifest with `source: "bundled"` and an `issue`, never
+  throwing at the caller. `id`, when passed, must match on both sides. A broken
+  bundled manifest still throws (there is no second fallback). The
+  `RuntimeConsumerManifest` shape is exported.
+- **`adapters/consumer-runtime.ts`** — the GLib binding:
+  `runtimeConsumerManifestPath(id)` is
+  `${GLib.get_user_data_dir()}/dotfiles/icon-consumers/<id>.json`;
+  `loadRuntimeConsumerManifest(id, bundled)` reads/parses that file, delegates to
+  the pure core, and warns ONCE per id when the file exists but is unusable. A
+  missing file is normal and silent. No throw beyond a broken bundled manifest.
+- Explicit `ags-platform/ports/consumer-runtime` and
+  `ags-platform/adapters/consumer-runtime` subpaths in `package.json`, exports-gate
+  coverage, and re-exports from `index.ts` (the pure core is exported there as
+  `loadRuntimeConsumerManifestCore` because the app-facing adapter owns the
+  unaliased name).
+
+### Changed
+
+- Nothing in the existing manifest contract or the bundled `icons.json` changed;
+  this is an additive seam. The runtime file is where provisioning (and the
+  bench) write a validated manifest; the app applies it on restart.
+
+### Tests
+
+- 9 new pure tests: runtime preferred, missing/invalid fallback with an issue,
+  runtime id mismatch, bundled id mismatch, broken bundled manifest throws, an
+  unused bundled copy is never validated, no-id authority, and a no-`gi://`/
+  no-`ags` purity check.
+- `make test exports typecheck-tests typecheck` green: 261 tests pass, exports
+  gate 2/2, 0 pure-test type errors, 0 errors in the ags-platform tree.
+
 ## [1.9.0] - 2026-12-02
 
 Minor release: the platform owns the typed per-app consumer manifest (doc 118
