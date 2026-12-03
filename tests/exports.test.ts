@@ -15,6 +15,7 @@ test("the package boundary declares the entry point and subpaths", () => {
   assert.deepEqual(Object.keys(pkg.exports).sort(), [
     ".",
     "./adapters/*",
+    "./adapters/consumer-runtime",
     "./adapters/icon-runtime",
     "./conformance/*",
     "./kit/*",
@@ -24,6 +25,7 @@ test("the package boundary declares the entry point and subpaths", () => {
     "./kit/desktop/style.css",
     "./ports/*",
     "./ports/consumer-manifest",
+    "./ports/consumer-runtime",
   ])
 })
 
@@ -32,7 +34,9 @@ test("every declared export resolves to a file in the package", () => {
     ".": "",
     "./ports/*": "event-client",
     "./ports/consumer-manifest": "consumer-manifest",
+    "./ports/consumer-runtime": "consumer-runtime",
     "./adapters/*": "icon",
+    "./adapters/consumer-runtime": "consumer-runtime",
     "./adapters/icon-runtime": "icon-runtime",
     "./conformance/*": "app-conformance",
     "./kit/*": "desktop/descriptor",

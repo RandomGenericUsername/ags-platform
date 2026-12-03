@@ -174,6 +174,17 @@ export type {
   ConsumerTrigger,
 } from "./ports/consumer-manifest";
 
+// --- the live consumer-manifest loader (REQ-155) ---
+// Apps read the runtime projection first and fall back to the bundled manifest.
+export {
+  loadRuntimeConsumerManifest,
+  runtimeConsumerManifestPath,
+} from "./adapters/consumer-runtime";
+export {
+  loadRuntimeConsumerManifest as loadRuntimeConsumerManifestCore,
+} from "./ports/consumer-runtime";
+export type { RuntimeConsumerManifest } from "./ports/consumer-runtime";
+
 export { createPreferences } from "./ports/preferences";
 export type { Preferences, PreferencesSource } from "./ports/preferences";
 
