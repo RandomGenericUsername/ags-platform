@@ -143,6 +143,13 @@ export interface ConsumerSlotBase {
   readonly id: string
   readonly group: string
   readonly surface: IconSurface
+  /**
+   * The visual place this slot occupies. Slots with the same `spot` are MODES
+   * of one visual place (the bar's Network switches between `wifi`,
+   * `wifi-status` and `ethernet`); a slot without `spot` is its own place, keyed
+   * by its `id`. The value is shared, never unique.
+   */
+  readonly spot?: string
   /** An explicit style; defaults to `surface_styles[surface]`, else `styles[0]`. */
   readonly style?: string
   readonly size?: number
@@ -370,6 +377,7 @@ const SLOT_KEYS = [
   "id",
   "group",
   "surface",
+  "spot",
   "state",
   "variant",
   "style",
@@ -542,6 +550,7 @@ function readSlot(value: unknown, where: string): ConsumerSlot {
 
   const style = readOptionalString(value.style, `${where} "style"`)
   const size = readOptionalSize(value.size, `${where} "size"`)
+  const spot = readOptionalString(value.spot, `${where} "spot"`)
 
   if (state !== undefined) {
     return {
@@ -549,6 +558,7 @@ function readSlot(value: unknown, where: string): ConsumerSlot {
       group,
       surface,
       state: readNonEmptyString(state, `${where} "state"`),
+      ...(spot === undefined ? {} : { spot }),
       ...(style === undefined ? {} : { style }),
       ...(size === undefined ? {} : { size }),
     }
@@ -558,6 +568,7 @@ function readSlot(value: unknown, where: string): ConsumerSlot {
     group,
     surface,
     variant: readNonEmptyString(variant, `${where} "variant"`),
+    ...(spot === undefined ? {} : { spot }),
     ...(style === undefined ? {} : { style }),
     ...(size === undefined ? {} : { size }),
   }

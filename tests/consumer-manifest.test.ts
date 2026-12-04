@@ -202,6 +202,8 @@ test("a bar-shaped manifest reads into the typed contract", () => {
     state: "volumeStateKey",
     size: 28,
   })
+  // A slot without `spot` is unchanged: it remains its own visual place.
+  assert.equal(audio === undefined ? true : "spot" in audio, false)
 
   const panel = parsed.panels.find((item) => item.id === "panel-audio")
   assert.deepEqual(panel?.trigger, { slot: "bar-audio", open: "audioOpen" })
@@ -229,6 +231,70 @@ test("a bar-shaped manifest reads into the typed contract", () => {
   assert.equal(Object.isFrozen(parsed), true)
   assert.equal(Object.isFrozen(parsed.slots), true)
   assert.equal(Object.isFrozen(parsed.panels), true)
+})
+
+test("slots that share a spot are modes of one visual place", () => {
+  // The bar's Network is one place with three runtime modes. `spot` is shared,
+  // not unique; a slot without it is its own place (its id).
+  const parsed = readConsumerManifest(
+    manifest({
+      slots: [
+        {
+          id: "bar-wifi",
+          group: "wifi",
+          surface: "wallpaper",
+          state: "wifiStateKey",
+          spot: "network",
+        },
+        {
+          id: "bar-wifi-status",
+          group: "wifi-status",
+          surface: "wallpaper",
+          state: "wifiStatusStateKey",
+          spot: "network",
+        },
+        {
+          id: "bar-ethernet",
+          group: "ethernet",
+          surface: "wallpaper",
+          state: "ethernetStateKey",
+          spot: "network",
+        },
+        {
+          id: "bar-battery",
+          group: "battery",
+          surface: "wallpaper",
+          state: "batteryStateKey",
+        },
+      ],
+      panels: [],
+      scripts: [],
+    }),
+  )
+
+  assert.deepEqual(
+    parsed.slots.map((slot) => slot.spot),
+    ["network", "network", "network", undefined],
+  )
+  assert.equal(parsed.slots[0].spot, "network")
+  assert.equal("spot" in parsed.slots[3], false)
+  assert.equal(Object.isFrozen(parsed.slots), true)
+})
+
+test("spot rejects null, non-strings and blank values with a named error", () => {
+  for (const spot of [null, 42, true, "", "   ", {}]) {
+    const value = manifest()
+    const slots = value.slots as Record<string, unknown>[]
+    slots[0] = { ...slots[0], spot }
+    assert.throws(
+      () => readConsumerManifest(value),
+      (error: unknown) =>
+        error instanceof ConsumerManifestError &&
+        /"spot"/.test(error.message) &&
+        /non-empty string/.test(error.message),
+      `spot ${JSON.stringify(spot)} must be refused`,
+    )
+  }
 })
 
 test("a valid manifest passes both lints", () => {
