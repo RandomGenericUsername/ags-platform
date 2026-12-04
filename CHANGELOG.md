@@ -9,6 +9,33 @@ and `v0.2.0`); consumers pin the tag, not the manifest field.
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-04
+
+Patch release: an optional visual-place grouping on consumer slots. Ticket:
+[`REQ-156`](./tickets/REQ-156-consumer-slot-spot/ticket.md).
+
+### Added
+
+- **`ConsumerSlot.spot?: string`** (and the slot reader). A visual spot can have
+  several runtime modes — the bar's Network switches between `wifi`,
+  `wifi-status` and `ethernet` — so slots that share a `spot` are modes of one
+  visual place and the Consumers view can show one spot with modes. A slot
+  without `spot` is its own place (keyed by its id). The value is shared, never
+  unique; the reader accepts a non-empty string only and rejects `null`,
+  numbers, booleans, objects and whitespace-only strings with a named error.
+  `spot` is now an accepted slot key (the unknown-key refusal is unchanged for
+  every other key).
+
+### Tests
+
+- Two new pure tests: three slots sharing `spot: "network"` are accepted and
+  round-trip (with a fourth unspotted slot still its own place); `null`, a
+  number, a boolean, an object, an empty string and a whitespace-only string are
+  refused naming `"spot"`. The existing manifest fixtures and lints are
+  unchanged.
+- `make test exports typecheck-tests typecheck` green: 263 tests pass, exports
+  gate 2/2, 0 pure-test type errors, 0 errors in the ags-platform tree.
+
 ## [1.9.1] - 2026-12-03
 
 Patch release: one shared loader for the per-app consumer manifest, so every app
